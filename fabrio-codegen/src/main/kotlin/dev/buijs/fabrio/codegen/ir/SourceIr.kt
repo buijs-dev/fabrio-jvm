@@ -13,12 +13,12 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import com.fasterxml.jackson.databind.JsonNode
 import dev.buijs.rialto.contract.LocatedDocument
 import dev.buijs.rialto.contract.Source
 import dev.buijs.rialto.contract.SourceKind
 import dev.buijs.rialto.contract.SqlColumn
 import dev.buijs.rialto.contract.SqlTable
+import tools.jackson.databind.JsonNode
 import java.nio.file.Path
 
 /** A source of the contract (K1.9), loaded: an OpenAPI or AsyncAPI document, or an SQL schema. */

@@ -67,7 +67,7 @@ class ContractIrTest {
             operation.rest.map {
                 it.reference.element
                     .path("operationId")
-                    .asText()
+                    .asString()
             },
         ).allMatch { it.isNotEmpty() }
 
@@ -119,7 +119,7 @@ class ContractIrTest {
             (address.source as MappingSide.Element)
                 .reference.element
                 .path("type")
-                .asText(),
+                .asString(),
         ).isEqualTo("object")
         assertThat(
             address.target,
@@ -133,7 +133,7 @@ class ContractIrTest {
                 .getValue("warehouseKey")
                 .element
                 .path("type")
-                .asText(),
+                .asString(),
         ).isEqualTo("apiKey")
         assertThat(shipment.source("db")).isInstanceOf(SourceIr.Sql::class.java)
     }

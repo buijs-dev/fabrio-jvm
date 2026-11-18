@@ -213,7 +213,7 @@ class IrBuilderTest {
                 .single()
                 .reference.element
                 .path("operationId")
-                .asText(),
+                .asString(),
         ).isEqualTo("getItem")
         assertThat(
             get.output,
@@ -383,14 +383,14 @@ class IrBuilderTest {
                 .getValue("read")
                 .element
                 .path("type")
-                .asText(),
+                .asString(),
         ).isEqualTo("oauth2")
         assertThat(
             auth.apiKeySchemes
                 .getValue("partner")
                 .element
                 .path("type")
-                .asText(),
+                .asString(),
         ).isEqualTo("apiKey")
     }
 
