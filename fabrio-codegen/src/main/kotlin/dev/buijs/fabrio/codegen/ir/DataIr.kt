@@ -13,8 +13,8 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.Mapping
-import dev.buijs.rialto.contract.Storage
+import dev.buijs.rialto.core.model.Mapping
+import dev.buijs.rialto.core.model.Storage
 
 /** One side of a mapping (M1): a type or shape of the contract, or an element of a source. */
 sealed class MappingSide {

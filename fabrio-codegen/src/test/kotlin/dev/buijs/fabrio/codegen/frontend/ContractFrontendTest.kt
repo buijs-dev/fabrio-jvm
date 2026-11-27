@@ -14,7 +14,7 @@
 package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.reference.Reference
-import dev.buijs.rialto.contract.Severity
+import dev.buijs.rialto.core.diagnostics.Severity
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test

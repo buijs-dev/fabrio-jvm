@@ -14,14 +14,13 @@
 package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.ContractIr
-import dev.buijs.rialto.contract.Contract
-import dev.buijs.rialto.contract.ContractFiles
-import dev.buijs.rialto.contract.ContractValidator
-import dev.buijs.rialto.contract.Diagnostic
-import dev.buijs.rialto.contract.Diagnostics
-import dev.buijs.rialto.contract.RemoteMode
-import dev.buijs.rialto.contract.Severity
-import dev.buijs.rialto.contract.Sources
+import dev.buijs.rialto.core.diagnostics.Diagnostic
+import dev.buijs.rialto.core.diagnostics.Outcome
+import dev.buijs.rialto.core.diagnostics.Severity
+import dev.buijs.rialto.core.model.Contract
+import dev.buijs.rialto.core.sources.RemoteMode
+import dev.buijs.rialto.core.sources.Sources
+import dev.buijs.rialto.core.validation.ContractValidator
 import java.nio.file.Path
 
 /** A contract that cannot be read into the IR: it is invalid, or a reference does not resolve. */
@@ -42,23 +41,22 @@ object ContractFrontend {
         file: Path,
         remote: RemoteMode = RemoteMode.OFFLINE,
     ): ContractIr {
-        val validation = ContractValidator.validate(file, remote)
-        val errors = validation.diagnostics.filter { it.severity == Severity.ERROR }
+        val valid =
+            when (val validation = ContractValidator.validate(file, remote)) {
+                is Outcome.Nok -> {
+                    val errors = validation.diagnostics.filter { it.severity == Severity.ERROR }
+                    throw ContractLoadException(
+                        "Contract $file is not valid:\n" +
+                            errors.joinToString("\n") { "${it.id} ${it.message} (${it.location})" },
+                        errors,
+                    )
+                }
+                is Outcome.Ok -> {
+                    validation.value
+                }
+            }
 
-        val contract = validation.contract
-        if (contract == null || errors.isNotEmpty()) {
-            throw ContractLoadException(
-                "Contract $file is not valid:\n" +
-                    errors.joinToString("\n") { "${it.id} ${it.message} (${it.location})" },
-                errors,
-            )
-        }
-
-        val diagnostics = Diagnostics()
-        val document =
-            ContractFiles.read(file, diagnostics)
-                ?: throw ContractLoadException("Contract $file cannot be read", diagnostics.all)
-        return build(contract, file, Sources.load(contract, document, diagnostics, remote))
+        return build(valid.contract, file, valid.sources)
     }
 
     /** The IR of a valid [contract] read from [file], with its loaded [sources]. */

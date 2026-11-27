@@ -35,16 +35,16 @@ import dev.buijs.fabrio.codegen.ir.TypeIr
 import dev.buijs.fabrio.codegen.ir.TypeKind
 import dev.buijs.fabrio.codegen.ir.TypeRef
 import dev.buijs.fabrio.codegen.ir.ViewIr
-import dev.buijs.rialto.contract.ColumnRef
-import dev.buijs.rialto.contract.Contract
-import dev.buijs.rialto.contract.LoadedSource
-import dev.buijs.rialto.contract.Operation
-import dev.buijs.rialto.contract.Property
-import dev.buijs.rialto.contract.Sources
-import dev.buijs.rialto.contract.Storage
-import dev.buijs.rialto.contract.TypeDecl
-import dev.buijs.rialto.contract.TypeExpression
-import dev.buijs.rialto.contract.View
+import dev.buijs.rialto.core.model.ColumnRef
+import dev.buijs.rialto.core.model.Contract
+import dev.buijs.rialto.core.model.Operation
+import dev.buijs.rialto.core.model.Property
+import dev.buijs.rialto.core.model.Storage
+import dev.buijs.rialto.core.model.TypeDecl
+import dev.buijs.rialto.core.model.TypeExpression
+import dev.buijs.rialto.core.model.View
+import dev.buijs.rialto.core.sources.LoadedSource
+import dev.buijs.rialto.core.sources.Sources
 import java.nio.file.Path
 
 /** Builds the [ContractIr] of one valid contract; every reference that does not resolve is a [ContractLoadException]. */
@@ -205,7 +205,10 @@ internal class IrBuilder(
         reference: String,
         at: String,
     ): Pair<String, String> {
-        if ('#' !in reference) fail(at, "'$reference' is not a reference <source>#<location>")
+        if ('#' !in reference) {
+            fail(at, "'$reference' is not a reference <source>#<location>")
+        }
+
         return reference.substringBefore('#') to reference.substringAfter('#')
     }
 
@@ -264,8 +267,7 @@ internal class IrBuilder(
     private fun typeRef(
         text: String,
         at: String,
-    ): TypeRef =
-        typeRef(TypeExpression.parse(text) ?: fail(at, "'$text' is not a type expression"), at)
+    ): TypeRef = typeRef(TypeExpression.parse(text) ?: fail(at, "'$text' is not a type expression"), at)
 
     private fun typeRef(
         expression: TypeExpression,
@@ -437,7 +439,9 @@ internal class IrBuilder(
         at: String,
         name: String,
     ) {
-        if (!condition) fail(at, "'$name' does not resolve")
+        if (!condition) {
+            fail(at, "'$name' does not resolve")
+        }
     }
 
     private fun fail(

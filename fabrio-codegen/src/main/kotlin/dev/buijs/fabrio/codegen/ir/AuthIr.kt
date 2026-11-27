@@ -13,7 +13,7 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.Auth
+import dev.buijs.rialto.core.model.Auth
 
 /** The `auth` section (S1), with the OpenAPI security schemes of scopes and API keys resolved. */
 data class AuthIr(

@@ -13,8 +13,8 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.Navigation
-import dev.buijs.rialto.contract.View
+import dev.buijs.rialto.core.model.Navigation
+import dev.buijs.rialto.core.model.View
 
 /** A view of `views` (U1). */
 data class ViewIr(

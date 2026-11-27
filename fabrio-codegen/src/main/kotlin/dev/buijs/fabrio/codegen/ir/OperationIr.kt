@@ -13,7 +13,7 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.Operation
+import dev.buijs.rialto.core.model.Operation
 
 /**
  * The OpenAPI operation an operation is bound to (R1.1): one per API source that declares it. The

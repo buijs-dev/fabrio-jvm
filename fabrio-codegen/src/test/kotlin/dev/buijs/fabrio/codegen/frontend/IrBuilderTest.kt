@@ -20,13 +20,13 @@ import dev.buijs.fabrio.codegen.ir.SourceIr
 import dev.buijs.fabrio.codegen.ir.TypeIr
 import dev.buijs.fabrio.codegen.ir.TypeKind
 import dev.buijs.fabrio.codegen.ir.TypeRef
-import dev.buijs.rialto.contract.Contract
-import dev.buijs.rialto.contract.ContractFiles
-import dev.buijs.rialto.contract.ContractMapper
-import dev.buijs.rialto.contract.Diagnostics
-import dev.buijs.rialto.contract.RemoteMode
-import dev.buijs.rialto.contract.SourceKind
-import dev.buijs.rialto.contract.Sources
+import dev.buijs.rialto.core.diagnostics.Outcome
+import dev.buijs.rialto.core.document.ContractMapper
+import dev.buijs.rialto.core.files.ContractFiles
+import dev.buijs.rialto.core.model.Contract
+import dev.buijs.rialto.core.model.SourceKind
+import dev.buijs.rialto.core.sources.RemoteMode
+import dev.buijs.rialto.core.sources.Sources
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -479,12 +479,18 @@ class IrBuilderTest {
         val file = directory.resolve("test.rialto.yaml")
         file.writeText(HEADER + sources + "\n" + yaml.trimIndent() + "\n")
 
-        val diagnostics = Diagnostics()
         val document =
-            requireNotNull(ContractFiles.read(file, diagnostics)) { diagnostics.all.toString() }
+            when (val read = ContractFiles.read(file)) {
+                is Outcome.Nok -> {
+                    error(read.diagnostics.toString())
+                }
+                is Outcome.Ok -> {
+                    read.value
+                }
+            }
 
         val contract = ContractMapper.json.treeToValue(document.root, Contract::class.java)
-        val sources = Sources.load(contract, document, diagnostics, RemoteMode.OFFLINE)
+        val sources = Sources.load(contract, document, RemoteMode.OFFLINE)
         return ContractFrontend.build(contract, file, sources)
     }
 

@@ -35,7 +35,10 @@ fun Project.configurePublishing() {
 
     extensions.configure(MavenPublishBaseExtension::class.java) {
         publishToMavenCentral(automaticRelease = true)
-        if (signed) signAllPublications()
+        if (signed) {
+            signAllPublications()
+        }
+
         coordinates(group.toString(), name, version.toString())
 
         pom {

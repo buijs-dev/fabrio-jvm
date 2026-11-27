@@ -31,8 +31,7 @@ class ContributionKey<T : Any>(
     override fun toString(): String = name
 
     companion object {
-        inline fun <reified T : Any> of(name: String): ContributionKey<T> =
-            ContributionKey(name, T::class)
+        inline fun <reified T : Any> of(name: String): ContributionKey<T> = ContributionKey(name, T::class)
     }
 }
 
@@ -42,8 +41,7 @@ interface Contributions {
     operator fun <T : Any> get(key: ContributionKey<T>): T?
 
     /** The value of [key]; fails when no pass wrote it. */
-    fun <T : Any> require(key: ContributionKey<T>): T =
-        get(key) ?: error("No pass contributed '$key'")
+    fun <T : Any> require(key: ContributionKey<T>): T = get(key) ?: error("No pass contributed '$key'")
 
     /** Every key with a value, in the order they were first written. */
     val keys: List<ContributionKey<*>>
@@ -76,8 +74,7 @@ internal class ContributionStore : Contributions {
     private val values = linkedMapOf<ContributionKey<*>, Any>()
     private val writers = mutableMapOf<ContributionKey<*>, String>()
 
-    override fun <T : Any> get(key: ContributionKey<T>): T? =
-        values[key]?.let(key.type.javaObjectType::cast)
+    override fun <T : Any> get(key: ContributionKey<T>): T? = values[key]?.let(key.type.javaObjectType::cast)
 
     override val keys: List<ContributionKey<*>> get() = values.keys.toList()
 

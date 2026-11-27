@@ -13,9 +13,9 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.Event
-import dev.buijs.rialto.contract.Stream
-import dev.buijs.rialto.contract.Subscription
+import dev.buijs.rialto.core.model.Event
+import dev.buijs.rialto.core.model.Stream
+import dev.buijs.rialto.core.model.Subscription
 
 /** An event of `events` (A1), with its payload and AsyncAPI channel resolved. */
 data class EventIr(

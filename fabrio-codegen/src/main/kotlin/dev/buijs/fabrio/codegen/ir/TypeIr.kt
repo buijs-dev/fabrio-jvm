@@ -13,10 +13,10 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.Property
-import dev.buijs.rialto.contract.Shape
-import dev.buijs.rialto.contract.ShapeProperty
-import dev.buijs.rialto.contract.TypeDecl
+import dev.buijs.rialto.core.model.Property
+import dev.buijs.rialto.core.model.Shape
+import dev.buijs.rialto.core.model.ShapeProperty
+import dev.buijs.rialto.core.model.TypeDecl
 
 /** The kind of a named type (K2). */
 enum class TypeKind { ENTITY, VALUE, ENUM, UNION, PROJECTION }

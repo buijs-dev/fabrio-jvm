@@ -2,10 +2,12 @@ pluginManagement {
     // The fabrio.* convention plugins.
     includeBuild("build-logic")
 
+    // Also resolves what build-logic depends on, such as the kotlin-style plugin from Repsy.
     repositories {
         gradlePluginPortal()
         mavenCentral()
         mavenLocal()
+        maven("https://repo.repsy.io/mvn/buijs-dev/maven")
     }
 }
 

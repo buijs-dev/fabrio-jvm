@@ -13,11 +13,11 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.LocatedDocument
-import dev.buijs.rialto.contract.Source
-import dev.buijs.rialto.contract.SourceKind
-import dev.buijs.rialto.contract.SqlColumn
-import dev.buijs.rialto.contract.SqlTable
+import dev.buijs.rialto.core.document.LocatedDocument
+import dev.buijs.rialto.core.model.Source
+import dev.buijs.rialto.core.model.SourceKind
+import dev.buijs.rialto.core.sources.SqlColumn
+import dev.buijs.rialto.core.sources.SqlTable
 import tools.jackson.databind.JsonNode
 import java.nio.file.Path
 

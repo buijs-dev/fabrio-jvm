@@ -13,9 +13,9 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.contract.Contract
-import dev.buijs.rialto.contract.ErrorModel
-import dev.buijs.rialto.contract.Info
+import dev.buijs.rialto.core.model.Contract
+import dev.buijs.rialto.core.model.ErrorModel
+import dev.buijs.rialto.core.model.Info
 import java.nio.file.Path
 
 /**
@@ -54,15 +54,13 @@ class ContractIr(
     val extensions: Map<String, Any?> get() = contract.extensions
 
     /** The type [name]. */
-    fun type(name: String): TypeIr =
-        requireNotNull(types[name]) { "No type '$name' in ${info.name}" }
+    fun type(name: String): TypeIr = requireNotNull(types[name]) { "No type '$name' in ${info.name}" }
 
     /** The type [reference] names. */
     fun type(reference: TypeRef.Named): TypeIr = type(reference.name)
 
     /** The shape [name]. */
-    fun shape(name: String): ShapeIr =
-        requireNotNull(shapes[name]) { "No shape '$name' in ${info.name}" }
+    fun shape(name: String): ShapeIr = requireNotNull(shapes[name]) { "No shape '$name' in ${info.name}" }
 
     /** The operation [name]. */
     fun operation(name: String): OperationIr =
@@ -72,6 +70,5 @@ class ContractIr(
     inline fun <reified T : TypeIr> typesOf(): List<T> = types.values.filterIsInstance<T>()
 
     /** The source [name]. */
-    fun source(name: String): SourceIr =
-        requireNotNull(sources[name]) { "No source '$name' in ${info.name}" }
+    fun source(name: String): SourceIr = requireNotNull(sources[name]) { "No source '$name' in ${info.name}" }
 }
