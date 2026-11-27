@@ -4,8 +4,8 @@
 build/
 .kotlin/
 node_modules/
-/portal/dist/
-/portal/.astro/
-/portal/public/api/
+/site/dist/
+/site/.astro/
+/site/public/api/
 .env
-/portal/src/content/docs/releases.md
+/site/src/content/docs/releases.md

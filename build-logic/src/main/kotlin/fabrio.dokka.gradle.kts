@@ -2,7 +2,7 @@ import dev.buijs.fabrio.gradle.Fabrio
 
 // KDoc as HTML: `./gradlew dokkaGenerate` writes build/dokka/html. The root applies it too, with
 // `dependencies { dokka(project(":module")) }`, for one site over all modules (the API reference
-// of the developer portal).
+// of the site).
 plugins {
     id("org.jetbrains.dokka")
 }

@@ -1,6 +1,6 @@
 name: CI
 
-# Builds and tests every module with the style check, and builds the portal. The safety net
+# Builds and tests every module with the style check, and builds the site. The safety net
 # (ReferenceOutputTest) runs with the tests; its reference output is committed, so CI needs no
 # other repository. rialto-core and the style plugin (dev.buijs.kotlin-style) come from the snapshots on Repsy.
 on:
@@ -34,11 +34,11 @@ jobs:
         if: always()
         run: cat fabrio-codegen/build/reports/reference/coverage.txt >> "$GITHUB_STEP_SUMMARY" || true
 
-  portal:
+  site:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: portal
+        working-directory: site
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -46,9 +46,9 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v5
         with:
-          node-version-file: portal/.nvmrc
+          node-version-file: site/.nvmrc
           cache: npm
-          cache-dependency-path: portal/package-lock.json
+          cache-dependency-path: site/package-lock.json
 
       - name: Install dependencies
         run: npm ci

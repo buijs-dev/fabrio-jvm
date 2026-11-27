@@ -24,8 +24,8 @@
   `tools/reference` regenerates it.
 - `docs/architecture.md`: the IR, passes, contributions, emitters and the safety net, and how a
   slice adds a pass.
-- The portal skeleton: the landing page, getting started as a stub, and the releases.
+- The site skeleton: the landing page, getting started as a stub, and the releases.
 - CI: build, tests and the style check on pull requests and on pushes to `develop` and `main`,
-  the portal build, snapshots from `develop`, and the portal on GitHub Pages from `main`.
+  the site build, snapshots from `develop`, and the site on GitHub Pages from `develop`.
 - Releases: a `v*` tag on `develop` prepares the release through pull requests to `develop` and
   `main`; merging into `main` publishes it to Maven Central with a GitHub Release.

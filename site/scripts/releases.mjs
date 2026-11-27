@@ -1,5 +1,5 @@
 // Writes the Releases page from the CHANGELOG.md of the repository (Keep a Changelog), so the
-// portal and the changelog never disagree.
+// site and the changelog never disagree.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

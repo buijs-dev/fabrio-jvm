@@ -2,8 +2,6 @@
 # own modules are project dependencies and need no entry here; consumers get their versions from
 # the fabrio-bom. Each slice adds what its modules need.
 [versions]
-java = "25"
-
 # Build tooling
 dokka = "2.2.0"
 jacoco = "0.8.15"
@@ -26,7 +24,7 @@ junit-params = { group = "org.junit.jupiter", name = "junit-jupiter-params", ver
 junit-platform = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }
 logback = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
 
-# Rialto: the contract model, loading and validation (package dev.buijs.rialto.contract)
+# Rialto: the contract model, loading and validation (packages dev.buijs.rialto.core.*)
 rialto-core = { group = "dev.buijs.rialto", name = "rialto-core", version.ref = "rialto" }
 
 # Gradle plugins, as dependencies of build-logic
@@ -38,6 +36,3 @@ maven-publish-plugin = { group = "com.vanniktech", name = "gradle-maven-publish-
 
 [bundles]
 test = ["assertj", "junit-api", "junit-engine", "junit-params", "junit-platform", "logback"]
-
-[plugins]
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

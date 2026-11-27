@@ -21,7 +21,7 @@ object Fabrio {
     /** The GitHub repository under buijs-dev. */
     const val REPOSITORY: String = "fabrio-jvm"
 
-    /** The developer portal. */
+    /** The site, with the documentation. */
     const val SITE: String = "https://fabrio.buijs.dev"
 
     /** The repository on GitHub. */

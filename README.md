@@ -8,8 +8,8 @@ and code generation for Kotlin services on Quarkus and PostgreSQL. Fabrio JVM is
 server generator and runtime: it reads a Rialto contract and generates the persistence, search,
 commands, REST resources and mappers around it.
 
-The documentation is the developer portal, [fabrio.buijs.dev](https://fabrio.buijs.dev), built from
-[`portal/`](portal).
+The documentation is the site [fabrio.buijs.dev](https://fabrio.buijs.dev), built from
+[`site/`](site).
 
 ## Status
 
@@ -59,10 +59,10 @@ versions of third-party libraries in [`gradle/libs.versions.toml`](gradle/libs.v
 The test `ReferenceOutputTest` prints how much of the reference output the pipeline produces, and
 writes it to `fabrio-codegen/build/reports/reference/coverage.txt`.
 
-The portal:
+The site:
 
 ```shell
-cd portal
+cd site
 npm ci
 npm run dev      # or: npm run build (checks every link) and npm run preview
 ```
@@ -74,6 +74,6 @@ The workflows in [`.github/workflows`](.github/workflows) call
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | pull requests, pushes to `main` and `develop` | `build` and `kotlinStyleCheck`, and the portal build |
+| `ci.yml` | pull requests, pushes to `main` and `develop` | `build` and `kotlinStyleCheck`, and the site build |
 | `publish-snapshot.yml` | push to `develop` | the `-SNAPSHOT` version to Repsy |
-| `portal.yml` | push to `main` | the portal to GitHub Pages |
+| `pages.yml` | push to `develop` | the site to GitHub Pages |

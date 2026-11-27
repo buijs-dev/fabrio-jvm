@@ -1,14 +1,14 @@
 // Fails the build when a page of dist/ links to a page, file or anchor that does not exist. Links
-// in the content are relative, so the portal works under any base (PORTAL_BASE); this checks them
+// in the content are relative, so the site works under any base (SITE_BASE); this checks them
 // after the build, together with the sidebar and the API reference. Dokka's own pages are skipped.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
 const dist = resolve(import.meta.dirname, '..', 'dist');
-// PORTAL_BASE as astro.config.mjs reads it: the environment first, then .env (written by CI).
+// SITE_BASE as astro.config.mjs reads it: the environment first, then .env (written by CI).
 const envFile = resolve(import.meta.dirname, '..', '.env');
-const fromFile = existsSync(envFile) ? readFileSync(envFile, 'utf8').match(/^PORTAL_BASE=(.*)$/m)?.[1] : undefined;
-const base = (process.env.PORTAL_BASE || fromFile || '/').replace(/\/?$/, '/');
+const fromFile = existsSync(envFile) ? readFileSync(envFile, 'utf8').match(/^SITE_BASE=(.*)$/m)?.[1] : undefined;
+const base = (process.env.SITE_BASE || fromFile || '/').replace(/\/?$/, '/');
 
 const pages = [];
 (function walk(dir) {
@@ -35,7 +35,7 @@ for (const page of pages) {
         const [path, anchor] = href.split('#');
         let file = page;
         if (path) {
-            const resolved = new URL(path, `http://portal${base}${url.slice(1)}`).pathname;
+            const resolved = new URL(path, `http://site${base}${url.slice(1)}`).pathname;
             if (!resolved.startsWith(base)) { errors.push(`${url}: ${href} (outside ${base})`); continue; }
             const target = join(dist, decodeURIComponent(resolved.slice(base.length)));
             file = [target, join(target, 'index.html')].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());

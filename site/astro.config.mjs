@@ -2,12 +2,11 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { loadEnv } from 'vite';
 
-// Where the portal is served, from the environment or .env (written by CI, see portal.yml). The
-// defaults are its own domain; until that is set up, CI builds with PORTAL_SITE=https://buijs-dev.github.io
-// and PORTAL_BASE=/fabrio-jvm (repository variables).
-const env = { ...loadEnv('production', process.cwd(), 'PORTAL_'), ...process.env };
-const site = env.PORTAL_SITE || 'https://fabrio.buijs.dev';
-const base = env.PORTAL_BASE || '/';
+// Where the site is served: https://fabrio.buijs.dev/ (public/CNAME). SITE_URL and SITE_BASE, from the environment
+// or .env (written by CI, see .github/workflows/pages.yml), override it, for example for a preview elsewhere.
+const env = { ...loadEnv('production', process.cwd(), 'SITE_'), ...process.env };
+const site = env.SITE_URL || 'https://fabrio.buijs.dev';
+const base = env.SITE_BASE || '/';
 
 // The sections per profile (modules, errors, scenarios) come with the slice of that profile.
 export default defineConfig({
@@ -19,7 +18,7 @@ export default defineConfig({
             title: 'Fabrio',
             description: 'The opinionated framework on Rialto: libraries and code generation for Kotlin services on Quarkus',
             social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/buijs-dev/fabrio-jvm' }],
-            editLink: { baseUrl: 'https://github.com/buijs-dev/fabrio-jvm/edit/develop/portal/' },
+            editLink: { baseUrl: 'https://github.com/buijs-dev/fabrio-jvm/edit/develop/site/' },
             sidebar: [
                 { label: 'Start', items: [{ slug: 'index', label: 'Introduction' }, { slug: 'getting-started' }] },
                 { label: 'Reference', items: [{ slug: 'releases' }] },
