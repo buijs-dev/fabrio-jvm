@@ -11,8 +11,6 @@ mavenPublishing { configure(JavaPlatform()) }
 
 dependencies {
     constraints {
-        rootProject.subprojects
-            .filter { it != project }
-            .forEach { api(project(it.path)) }
+        api(project(":fabrio-codegen"))
     }
 }
