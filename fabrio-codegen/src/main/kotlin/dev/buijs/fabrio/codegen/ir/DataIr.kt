@@ -24,13 +24,15 @@ sealed class MappingSide {
     data class Contract(
         val declaration: DeclarationRef,
     ) : MappingSide() {
-        override val text: String get() = declaration.name
+        override val text: String
+            get() = declaration.name
     }
 
     data class Element(
         val reference: DocumentRef,
     ) : MappingSide() {
-        override val text: String get() = reference.text
+        override val text: String
+            get() = reference.text
     }
 }
 
@@ -40,18 +42,23 @@ data class MappingIr(
     val source: MappingSide,
     val target: MappingSide,
 ) {
-    val direction: String get() = declaration.direction
+    val direction: String
+        get() = declaration.direction
 }
 
 /**
- * The storage of a type (P1): the declaration, with its table and every other table it names
- * (joins, links) resolved in the SQL source.
+ * The storage of a type (P1): the declaration, with its table and every table its joins and links name
+ * resolved in the SQL source.
  */
 data class StorageIr(
     /** The type it stores. */
     val type: TypeRef.Named,
     val declaration: Storage,
     val table: TableRef,
-    /** Every table reference of the declaration other than [table], by the reference as written. */
+    /**
+     * Every table reference of the joins and links, by the reference as written, so each finds its table by its
+     * own text: also a self-join to [table], and two spellings of one table (`db#Tag`, `db#tag`) are two keys of
+     * the same table.
+     */
     val tables: Map<String, TableRef>,
 )

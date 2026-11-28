@@ -18,8 +18,19 @@ import dev.buijs.rialto.core.model.Shape
 import dev.buijs.rialto.core.model.ShapeProperty
 import dev.buijs.rialto.core.model.TypeDecl
 
-/** The kind of a named type (K2). */
+/** The kind of named type (K2). */
 enum class TypeKind { ENTITY, VALUE, ENUM, UNION, PROJECTION }
+
+/** The kind of this declaration, as the IR names it (its `kind` is the text of the contract). */
+val TypeDecl.typeKind: TypeKind
+    get() =
+        when (this) {
+            is TypeDecl.Entity -> TypeKind.ENTITY
+            is TypeDecl.Value -> TypeKind.VALUE
+            is TypeDecl.Enum -> TypeKind.ENUM
+            is TypeDecl.Union -> TypeKind.UNION
+            is TypeDecl.Projection -> TypeKind.PROJECTION
+        }
 
 /** A type expression (K2.1) with its named types resolved to their kind. */
 sealed class TypeRef {
@@ -70,66 +81,78 @@ data class PropertyIr(
     val declaration: Property,
     val type: TypeRef,
 ) {
-    val nullable: Boolean get() = declaration.nullable
+    val nullable: Boolean
+        get() = declaration.nullable
 }
 
 /** A named type of `types` (K2): the declaration, and its properties and references resolved. */
 sealed class TypeIr {
     abstract val name: String
-    abstract val kind: TypeKind
     abstract val declaration: TypeDecl
 
-    /** The properties in contract order; none for an enum or union. */
-    open val properties: Map<String, PropertyIr> get() = emptyMap()
+    val kind: TypeKind
+        get() = declaration.typeKind
 
-    class Entity(
+    /** The properties in contract order; none for an enum. */
+    open val properties: Map<String, PropertyIr>
+        get() = emptyMap()
+
+    data class Entity(
         override val name: String,
         override val declaration: TypeDecl.Entity,
         override val properties: Map<String, PropertyIr>,
     ) : TypeIr() {
-        override val kind: TypeKind get() = TypeKind.ENTITY
-
         /** The identity properties (D2.2), in the order of `identity`. */
-        val identity: List<PropertyIr> get() = declaration.identity.map(properties::getValue)
+        val identity: List<PropertyIr>
+            get() = declaration.identity.map(properties::getValue)
     }
 
-    class Value(
+    data class Value(
         override val name: String,
         override val declaration: TypeDecl.Value,
         override val properties: Map<String, PropertyIr>,
         /** The type it wraps, for a single-value object. */
         val wraps: TypeRef?,
-    ) : TypeIr() {
-        override val kind: TypeKind get() = TypeKind.VALUE
-    }
+    ) : TypeIr()
 
-    class Enum(
+    data class Enum(
         override val name: String,
         override val declaration: TypeDecl.Enum,
     ) : TypeIr() {
-        override val kind: TypeKind get() = TypeKind.ENUM
-        val members: List<String> get() = declaration.members
+        val members: List<String>
+            get() = declaration.members
     }
 
-    class Union(
+    data class Union(
         override val name: String,
         override val declaration: TypeDecl.Union,
         /** Per discriminator value, the variant type. */
         val variants: Map<String, TypeRef.Named>,
+        /**
+         * The identity properties every entity variant shares with the same type, as the first entity variant
+         * declares them (D2.6); none when there is no entity variant.
+         */
+        override val properties: Map<String, PropertyIr>,
     ) : TypeIr() {
-        override val kind: TypeKind get() = TypeKind.UNION
+        /** The property that holds the discriminator value. */
+        val discriminator: String
+            get() = declaration.discriminator
     }
 
-    class Projection(
+    data class Projection(
         override val name: String,
         override val declaration: TypeDecl.Projection,
-        /** The entity or value object it projects. */
+        /** The type it projects. */
         val source: TypeRef.Named,
+        /**
+         * Per projection property, the property its source path ends in: `priceOf: price` gives the `price` of
+         * the source, `city: destination.city` the `city` of the type of `destination`.
+         */
+        override val properties: Map<String, PropertyIr>,
     ) : TypeIr() {
-        override val kind: TypeKind get() = TypeKind.PROJECTION
-
         /** Per projection property, its source property path. */
-        val paths: Map<String, String> get() = declaration.paths
+        val paths: Map<String, String>
+            get() = declaration.paths
     }
 }
 
@@ -137,11 +160,16 @@ sealed class TypeIr {
 data class ShapePropertyIr(
     val name: String,
     val declaration: ShapeProperty,
-    /** The property of the shape's source type with the same name; null when the type has none. */
+    /**
+     * The property of the shape's source type with the same name; null when the type has none. An enum has no
+     * properties, so for a shape of one it is always null.
+     */
     val source: PropertyIr?,
+) {
     /** The shape that carries the value, for `as: command` or a nested shape. */
-    val shape: String? = declaration.shape,
-)
+    val shape: String?
+        get() = declaration.shape
+}
 
 /** A shape of `shapes` (D3): a view of a source type, for a command or a response. */
 data class ShapeIr(
@@ -159,7 +187,8 @@ sealed class DeclarationRef {
     data class Type(
         val type: TypeRef.Named,
     ) : DeclarationRef() {
-        override val name: String get() = type.name
+        override val name: String
+            get() = type.name
     }
 
     data class ShapeOf(

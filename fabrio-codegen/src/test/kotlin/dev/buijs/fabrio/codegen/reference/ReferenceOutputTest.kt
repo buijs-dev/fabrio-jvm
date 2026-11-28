@@ -14,6 +14,7 @@
 package dev.buijs.fabrio.codegen.reference
 
 import dev.buijs.fabrio.codegen.pipeline.Pipeline
+import dev.buijs.rialto.core.diagnostics.Severity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.DynamicTest
@@ -27,37 +28,54 @@ import java.io.File
  * produces is byte for byte the file of the reference. A file the reference does not have fails
  * too. Files of the reference the pipeline does not produce yet are reported as coverage; per case
  * the coverage may not drop below `coverage.properties`, which each slice raises.
+ *
+ * A rejected case of the reference is rejected with the same errors once the checks that report them
+ * exist; until then it generates nothing. Once `coverage.properties` marks it `rejected`, it must stay
+ * rejected. The pipeline rejects no case the reference generates.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ReferenceOutputTest {
-    private val pipeline = Pipeline.fabrio
     private val covered = sortedMapOf<String, Int>()
+    private val rejected = sortedSetOf<String>()
 
     @Test
     fun `every case has a ratchet and every ratchet a case`() {
-        assertThat(
-            Reference.coverage.keys,
-        ).containsExactlyInAnyOrderElementsOf(
-            Reference.cases.map { it.name },
-        )
+        // given
+        val cases = Reference.cases.map { it.name }
+
+        // expect
+        assertThat(Reference.coverage.keys).containsExactlyInAnyOrderElementsOf(cases)
     }
 
     @TestFactory
     fun `the pipeline produces the reference output byte for byte`(): List<DynamicTest> =
         Reference.cases.map { case ->
             DynamicTest.dynamicTest(case.name) {
-                val comparison = Reference.compare(case, pipeline.run(case.contract).files)
-                assertThat(
-                    comparison.unexpected,
-                ).`as`("${case.name}: files the reference does not have").isEmpty()
-                assertThat(
-                    comparison.different,
-                ).`as`("${case.name}: files that differ from the reference").isEmpty()
+                // when
+                val result = Pipeline.fabrio(case.options).run(case.contract)
+                val comparison = Reference.compare(case, result.files)
 
-                covered[case.name] = comparison.matching.size
-                assertThat(comparison.matching.size)
-                    .`as`("${case.name}: reference files produced (coverage.properties)")
-                    .isGreaterThanOrEqualTo(Reference.coverage.getValue(case.name))
+                // then
+                if (case.name in Reference.rejecting) {
+                    assertThat(result.rejected).`as`("${case.name}: no longer rejected (coverage.properties)").isTrue()
+                }
+
+                if (result.rejected) {
+                    val errors = result.diagnostics.filter { it.severity == Severity.ERROR }
+                    val messages = errors.map { "${it.id} ${it.message}" }
+                    assertThat(case.rejected).`as`("${case.name}: rejected, but the reference generates it").isTrue()
+                    assertThat(messages).`as`("${case.name}: the errors of the reference").isEqualTo(case.rejection)
+                    rejected += case.name
+                }
+
+                assertThat(comparison.unexpected).`as`("${case.name}: files the reference does not have").isEmpty()
+                assertThat(comparison.different).`as`("${case.name}: files that differ from the reference").isEmpty()
+
+                val produced = comparison.matching.size
+                val ratchet = Reference.coverage.getValue(case.name)
+                val description = "${case.name}: reference files produced (coverage.properties)"
+                covered[case.name] = produced
+                assertThat(produced).`as`(description).isGreaterThanOrEqualTo(ratchet)
             }
         }
 
@@ -66,17 +84,16 @@ class ReferenceOutputTest {
     fun `report the coverage`() {
         val produced = covered.values.sum()
         val total = Reference.cases.sumOf { it.expected.size }
+        val rejections = Reference.cases.count { it.rejected }
 
         val report =
             buildString {
-                appendLine(
-                    "Reference coverage: $produced of $total reference files produced byte for byte",
-                )
+                appendLine("Reference coverage: $produced of $total reference files produced byte for byte")
+                appendLine("Rejections: ${rejected.size} of $rejections rejected cases rejected with their errors")
                 Reference.cases.forEach { case ->
                     val count = covered[case.name]?.toString() ?: "?"
-                    appendLine(
-                        "  ${case.name}: $count of ${case.expected.size} (reference: ${case.outcome})",
-                    )
+                    val outcome = if (case.name in rejected) "rejected" else "$count of ${case.expected.size}"
+                    appendLine("  ${case.name}: $outcome (reference: ${case.outcome})")
                 }
             }
 

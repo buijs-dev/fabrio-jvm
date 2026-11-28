@@ -27,7 +27,8 @@ data class RestBinding(
     val method: String,
 ) {
     /** The API source of the binding. */
-    val source: String get() = reference.source
+    val source: String
+        get() = reference.source
 }
 
 /** An operation of `operations`: the declaration, and what it refers to resolved. */
@@ -39,8 +40,10 @@ data class OperationIr(
     val input: DeclarationRef?,
     /** The type or shape of the response; for `output: list<T>`, that of each element. */
     val output: DeclarationRef?,
-    /** Whether the response is a bare, unpaged array of [output] (R2.7). */
-    val outputList: Boolean,
     /** The entity the operation addresses (R1.7), from `subject` or its transition. */
     val subject: TypeRef.Named?,
-)
+) {
+    /** Whether the response is a bare, unpaged array of [output] (R2.7). */
+    val outputList: Boolean
+        get() = declaration.outputList
+}

@@ -30,14 +30,20 @@ data class StreamIr(
     val name: String,
     val declaration: Stream,
     val channel: DocumentRef,
+) {
     /** The events it carries, by name. */
-    val events: List<String>,
-)
+    val events: List<String>
+        get() = declaration.events
+}
 
-/** A subscription of `subscriptions` (A3). */
+/** A subscription of `subscriptions` (A3), with its dead-letter channel resolved. */
 data class SubscriptionIr(
     val name: String,
     val declaration: Subscription,
-    /** The event it consumes. */
-    val event: String,
-)
+    /** The AsyncAPI channel of the messages that are not delivered. */
+    val deadLetter: DocumentRef,
+) {
+    /** The event it consumes, by name. */
+    val event: String
+        get() = declaration.event
+}

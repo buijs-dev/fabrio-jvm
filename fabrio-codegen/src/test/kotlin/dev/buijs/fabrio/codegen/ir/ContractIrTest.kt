@@ -17,7 +17,8 @@ import dev.buijs.fabrio.codegen.frontend.ContractFrontend
 import dev.buijs.fabrio.codegen.frontend.ContractLoadException
 import dev.buijs.fabrio.codegen.reference.Reference
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.assertj.core.api.Assertions.catchThrowableOfType
+import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeText
 
+/** The IR of the reference contracts: every section, and the references of the shipment example resolved. */
 class ContractIrTest {
     private val shipment: ContractIr by lazy {
         ContractFrontend.load(Reference.cases.single { it.name == "example-shipment" }.contract)
@@ -34,7 +36,10 @@ class ContractIrTest {
     fun `every reference contract builds an IR with every section`(): List<DynamicTest> =
         Reference.cases.map { case ->
             DynamicTest.dynamicTest(case.name) {
+                // when
                 val ir = ContractFrontend.load(case.contract)
+
+                // then
                 val contract = ir.contract
                 assertThat(ir.sources.keys).containsExactlyElementsOf(contract.sources.keys)
                 assertThat(ir.types.keys).containsExactlyElementsOf(contract.types.keys)
@@ -44,97 +49,72 @@ class ContractIrTest {
                 assertThat(ir.storage.keys).containsExactlyElementsOf(contract.storage.keys)
                 assertThat(ir.events.keys).containsExactlyElementsOf(contract.events.keys)
                 assertThat(ir.streams.keys).containsExactlyElementsOf(contract.streams.keys)
-                assertThat(
-                    ir.subscriptions.keys,
-                ).containsExactlyElementsOf(contract.subscriptions.keys)
-                assertThat(
-                    ir.presentation.views.keys,
-                ).containsExactlyElementsOf(contract.views.keys)
+                assertThat(ir.subscriptions.keys).containsExactlyElementsOf(contract.subscriptions.keys)
+                assertThat(ir.presentation.views.keys).containsExactlyElementsOf(contract.views.keys)
                 assertThat(ir.auth?.declaration).isEqualTo(contract.auth)
             }
         }
 
     @Test
     fun `an operation is bound to the OpenAPI operation of each API source`() {
+        // when
         val operation = shipment.operation("getShipment")
 
-        assertThat(operation.rest.map { Triple(it.source, it.method, it.path) })
-            .containsExactly(
-                Triple("apiV1", "get", "/shipments/{shipmentId}"),
-                Triple("api", "get", "/shipments/{shipmentId}"),
-            )
-        assertThat(
-            operation.rest.map {
-                it.reference.element
-                    .path("operationId")
-                    .asString()
-            },
-        ).allMatch { it.isNotEmpty() }
-
-        assertThat(
-            operation.output,
-        ).isEqualTo(DeclarationRef.Type(TypeRef.Named("Shipment", TypeKind.ENTITY)))
+        // then
+        val bindings = operation.rest.map { Triple(it.source, it.method, it.path) }
+        val operationIds = operation.rest.map { it.reference.element["operationId"].asString() }
+        assertThat(bindings).containsExactly(
+            Triple("apiV1", "get", "/shipments/{shipmentId}"),
+            Triple("api", "get", "/shipments/{shipmentId}"),
+        )
+        assertThat(operationIds).allMatch { it.isNotEmpty() }
+        assertThat(operation.output).isEqualTo(DeclarationRef.Type(TypeRef.Named("Shipment", TypeKind.ENTITY)))
         assertThat(operation.outputList).isFalse()
     }
 
     @Test
     fun `types resolve their properties and variants`() {
+        // when
         val recipient = shipment.type("Recipient") as TypeIr.Union
-        assertThat(recipient.variants)
-            .containsExactly(
-                java.util.Map.entry("person", TypeRef.Named("PersonRecipient", TypeKind.VALUE)),
-                java.util.Map.entry("company", TypeRef.Named("CompanyRecipient", TypeKind.VALUE)),
-            )
-
         val entity = shipment.type("Shipment") as TypeIr.Entity
+
+        // then
+        val types = entity.properties.values.map { it.type }
+        val named = types.flatMap { it.named() }.map { it.name }
+        val entities = shipment.typesOf<TypeIr.Entity>().map { it.name }
+        assertThat(recipient.variants).containsExactly(
+            entry("person", TypeRef.Named("PersonRecipient", TypeKind.VALUE)),
+            entry("company", TypeRef.Named("CompanyRecipient", TypeKind.VALUE)),
+        )
         assertThat(entity.identity.map { it.name }).containsExactly("id")
-        assertThat(
-            entity.properties.values
-                .flatMap { it.type.named() }
-                .map { it.name },
-        ).contains("Recipient")
-        assertThat(
-            shipment.typesOf<TypeIr.Entity>().map { it.name },
-        ).contains("Shipment", "Carrier")
+        assertThat(named).contains("Recipient")
+        assertThat(entities).contains("Shipment", "Carrier")
     }
 
     @Test
     fun `storage, events, mappings and auth resolve into their sources`() {
-        val rateSheet = shipment.storage.getValue("RateSheet")
+        // when
+        val rateSheet = shipment.storage("RateSheet")
+        val approved = shipment.event("ShipmentApproved")
+        val address = shipment.mappings.first()
+        val warehouseKey = shipment.auth?.apiKeySchemes?.getValue("warehouseKey")
+
+        // then
+        val zones = rateSheet.tables.getValue("db#rate_sheet_zone").table
         assertThat(rateSheet.table.table.name).isEqualTo("rate_sheet")
         assertThat(rateSheet.tables.keys).containsExactly("db#rate_sheet_zone")
-        assertThat(
-            rateSheet.tables
-                .getValue("db#rate_sheet_zone")
-                .table.columns,
-        ).containsKeys("sheet_id", "zone_id")
+        assertThat(zones.columns).containsKeys("sheet_id", "zone_id")
 
-        val approved = shipment.events.getValue("ShipmentApproved")
         assertThat(approved.channel.source).isEqualTo("events")
         assertThat(approved.channel.pointer).isEqualTo("/channels/shipmentEvents")
         assertThat(approved.data.name).isEqualTo("ShipmentApproved")
 
-        val address = shipment.mappings.first()
-        assertThat(
-            (address.source as MappingSide.Element)
-                .reference.element
-                .path("type")
-                .asString(),
-        ).isEqualTo("object")
-        assertThat(
-            address.target,
-        ).isEqualTo(
-            MappingSide.Contract(DeclarationRef.Type(TypeRef.Named("Address", TypeKind.VALUE))),
-        )
+        val addressSource = (address.source as MappingSide.Element).reference
+        val addressType = DeclarationRef.Type(TypeRef.Named("Address", TypeKind.VALUE))
+        assertThat(addressSource.element.path("type").asString()).isEqualTo("object")
+        assertThat(address.target).isEqualTo(MappingSide.Contract(addressType))
 
-        assertThat(
-            shipment.auth!!
-                .apiKeySchemes
-                .getValue("warehouseKey")
-                .element
-                .path("type")
-                .asString(),
-        ).isEqualTo("apiKey")
+        assertThat(warehouseKey?.element?.path("type")?.asString()).isEqualTo("apiKey")
         assertThat(shipment.source("db")).isInstanceOf(SourceIr.Sql::class.java)
     }
 
@@ -143,13 +123,17 @@ class ContractIrTest {
         @TempDir
         directory: Path,
     ) {
+        // given
         val contract = directory.resolve("broken.rialto.yaml")
         contract.writeText(
-            "rialto: 1.0.0\ninfo: {name: broken, version: 1.0.0}\ntypes:\n  A: {kind: value, properties: {b: {type: Missing}}}\n",
+            "rialto: 1.0.0\ninfo: {name: broken, version: 1.0.0}\n" +
+                "types:\n  A: {kind: value, properties: {b: {type: Missing}}}\n",
         )
 
-        assertThatThrownBy { ContractFrontend.load(contract) }
-            .isInstanceOf(ContractLoadException::class.java)
-            .satisfies({ assertThat((it as ContractLoadException).diagnostics).isNotEmpty() })
+        // when
+        val error = catchThrowableOfType(ContractLoadException::class.java) { ContractFrontend.load(contract) }
+
+        // then
+        assertThat(error.diagnostics).isNotEmpty()
     }
 }

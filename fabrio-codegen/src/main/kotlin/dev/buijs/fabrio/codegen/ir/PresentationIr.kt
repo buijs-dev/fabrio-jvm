@@ -24,7 +24,7 @@ data class ViewIr(
     val operations: List<String>,
 )
 
-/** The presentation sections: the views and the menu (U5.9). */
+/** The presentation sections: the views and the navigation (U5.9). */
 data class PresentationIr(
     val views: Map<String, ViewIr>,
     val navigation: Navigation?,

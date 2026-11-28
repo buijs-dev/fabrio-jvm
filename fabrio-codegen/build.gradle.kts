@@ -7,11 +7,10 @@ description =
     "profile and the emitters of the generated files"
 
 dependencies {
-    // The Rialto contract model, loading and validation: the IR is built from it.
     api(libs.rialto.core)
 
     testImplementation(libs.bundles.test)
-    testImplementation(kotlin("test"))
+    testRuntimeOnly(libs.bundles.test.runtime)
 }
 
 // The reference output of the safety net (src/test/resources/reference) is an input of the tests:

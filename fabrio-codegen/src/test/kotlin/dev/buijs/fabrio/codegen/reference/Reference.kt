@@ -13,6 +13,7 @@
 
 package dev.buijs.fabrio.codegen.reference
 
+import dev.buijs.fabrio.codegen.pipeline.FabrioOptions
 import dev.buijs.fabrio.codegen.pipeline.GeneratedFile
 import java.nio.file.Files
 import java.nio.file.Path
@@ -24,7 +25,7 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
-import kotlin.io.path.readText
+import kotlin.io.path.readLines
 import kotlin.io.path.reader
 
 /**
@@ -33,8 +34,10 @@ import kotlin.io.path.reader
  *
  * - `cases/<case>.properties`: the `contract` of the case, and its generator options;
  * - `inputs/`: the contracts and every document they refer to;
- * - `expected/<case>/output/`: the target files, and `outcome.txt`: whether the case has output;
- * - `coverage.properties`: per case, how many reference files the pipeline must produce at least.
+ * - `expected/<case>/output/`: the target files, and `outcome.txt`: whether the case has output, and
+ *   for a rejected case the errors it is rejected with, one per line;
+ * - `coverage.properties`: per case, how many reference files the pipeline must produce at least, or for a
+ *   rejected case `rejected` once the pipeline must reject it.
  */
 object Reference {
     /** The reference directory, as the test runtime sees it. */
@@ -46,15 +49,22 @@ object Reference {
                 ) { "No reference on the classpath" }.toURI(),
             ).parent
 
-    /** One case: a contract and its target files. */
+    /** One case: a contract, the options of its generation and its target files. */
     class Case(
         val name: String,
         val contract: Path,
+        /** The `option.*` of the case, with the authored `sources` relative to the reference. */
+        val options: FabrioOptions,
         /** The reference files by their path relative to the output root. */
         val expected: Map<String, Path>,
         /** The first line of `outcome.txt`: `generated <n> files` or `failed`. */
         val outcome: String,
-    )
+        /** For a `failed` case, the errors it is rejected with, as `<id> <message>`. */
+        val rejection: List<String>,
+    ) {
+        val rejected: Boolean
+            get() = outcome == "failed"
+    }
 
     val cases: List<Case> by lazy {
         root
@@ -67,39 +77,34 @@ object Reference {
 
                 val expected = root.resolve("expected/$name")
                 val output = expected.resolve("output")
+                val outcome = expected.resolve("outcome.txt").readLines().filter { it.isNotBlank() }
+                val contract = requireNotNull(properties.getProperty("contract")) { "$file has no contract" }
+                val options =
+                    properties
+                        .stringPropertyNames()
+                        .filter { it.startsWith(OPTION) }
+                        .associate { it.removePrefix(OPTION) to properties.getProperty(it) }
+
                 Case(
                     name = name,
-                    contract =
-                        root.resolve(
-                            requireNotNull(properties.getProperty("contract")) {
-                                "$file has no contract"
-                            },
-                        ),
-                    expected =
-                        if (output.isDirectory()) {
-                            Files.walk(output).use { paths ->
-                                paths
-                                    .filter { it.isRegularFile() }
-                                    .toList()
-                                    .associateBy {
-                                        output
-                                            .relativize(
-                                                it,
-                                            ).invariantSeparatorsPathString
-                                    }.toSortedMap()
-                            }
-                        } else {
-                            emptyMap()
-                        },
-                    outcome =
-                        expected
-                            .resolve("outcome.txt")
-                            .readText()
-                            .lineSequence()
-                            .first(),
+                    contract = root.resolve(contract),
+                    options = FabrioOptions.of(options, root),
+                    expected = if (output.isDirectory()) files(output) else emptyMap(),
+                    outcome = outcome.first(),
+                    rejection = outcome.drop(1),
                 )
             }
     }
+
+    /** The files under [output], by their path relative to it, sorted. */
+    private fun files(output: Path): Map<String, Path> =
+        Files.walk(output).use { paths ->
+            paths
+                .filter { it.isRegularFile() }
+                .toList()
+                .associateBy { output.relativize(it).invariantSeparatorsPathString }
+                .toSortedMap()
+        }
 
     /** How the files of a run compare with the reference of a case. */
     class Comparison(
@@ -128,18 +133,21 @@ object Reference {
         )
     }
 
-    /** Per case, the number of reference files the pipeline must produce at least (the ratchet). */
-    val coverage: Map<String, Int> by lazy {
-        Properties()
-            .apply { root.resolve("coverage.properties").reader().use(::load) }
-            .let { properties ->
-                properties.stringPropertyNames().associateWith {
-                    properties
-                        .getProperty(
-                            it,
-                        ).trim()
-                        .toInt()
-                }
-            }
+    /** The ratchet as written: per case, a number of files or `rejected`. */
+    private val ratchet: Map<String, String> by lazy {
+        val properties = Properties().apply { root.resolve("coverage.properties").reader().use(::load) }
+        properties.stringPropertyNames().associateWith { properties.getProperty(it).trim() }
     }
+
+    /** Per case, the number of reference files the pipeline must produce at least (the ratchet); 0 for a rejection. */
+    val coverage: Map<String, Int> by lazy {
+        ratchet.mapValues { (_, value) -> if (value == REJECTED) 0 else value.toInt() }
+    }
+
+    /** The rejected cases the pipeline must reject with their errors (the ratchet of the rejections). */
+    val rejecting: Set<String> by lazy { ratchet.filterValues { it == REJECTED }.keys }
+
+    private const val REJECTED = "rejected"
+
+    private const val OPTION = "option."
 }

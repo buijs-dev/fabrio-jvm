@@ -33,10 +33,11 @@ sealed class SourceIr {
     abstract val file: Path
 
     /** The `kind` of the source. */
-    val kind: SourceKind get() = declaration.kind
+    val kind: SourceKind
+        get() = declaration.kind
 
     /** An OpenAPI or AsyncAPI document, addressed by JSON Pointer. */
-    class Document(
+    data class Document(
         override val name: String,
         override val declaration: Source,
         override val file: Path,
@@ -44,7 +45,7 @@ sealed class SourceIr {
     ) : SourceIr()
 
     /** An SQL schema, addressed by `table` or `table.column`: the result of every migration (K1.9). */
-    class Sql(
+    data class Sql(
         override val name: String,
         override val declaration: Source,
         override val file: Path,

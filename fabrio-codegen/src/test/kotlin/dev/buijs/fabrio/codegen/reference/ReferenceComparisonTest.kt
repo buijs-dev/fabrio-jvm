@@ -28,6 +28,7 @@ class ReferenceComparisonTest {
 
     @Test
     fun `a file is matching, different or unexpected`() {
+        // given
         val (first, second) = case.expected.keys.toList()
         val emitter =
             object : Emitter {
@@ -43,12 +44,12 @@ class ReferenceComparisonTest {
                 )
             }
 
-        val comparison =
-            Reference.compare(
-                case,
-                Pipeline(emptyList(), listOf(emitter)).run(case.contract).files,
-            )
+        val files = Pipeline(emitters = listOf(emitter)).run(case.contract).files
 
+        // when
+        val comparison = Reference.compare(case, files)
+
+        // then
         assertThat(comparison.matching).containsExactly(first)
         assertThat(comparison.different).containsExactly(second)
         assertThat(comparison.unexpected).containsExactly("extra/Extra.kt")

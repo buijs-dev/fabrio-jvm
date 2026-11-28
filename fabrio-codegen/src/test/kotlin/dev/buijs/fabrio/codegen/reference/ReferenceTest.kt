@@ -18,6 +18,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
+import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readBytes
 
@@ -29,16 +30,14 @@ import kotlin.io.path.readBytes
 class ReferenceTest {
     @Test
     fun `the reference has its 35 cases and 822 files`() {
+        // given
+        val examples = Reference.cases.filter { it.name.startsWith("example-") }
+
+        // expect
         assertThat(Reference.cases).hasSize(35)
         assertThat(Reference.cases.map { it.name }).doesNotHaveDuplicates()
         assertThat(Reference.cases.sumOf { it.expected.size }).isEqualTo(822)
-
-        assertThat(
-            Reference.cases.filter { it.name.startsWith("example-") }.associate {
-                it.name to
-                    it.expected.size
-            },
-        ).containsExactlyInAnyOrderEntriesOf(
+        assertThat(examples.associate { it.name to it.expected.size }).containsExactlyInAnyOrderEntriesOf(
             mapOf(
                 "example-shipment" to 380,
                 "example-shipment-rabbitmq" to 380,
@@ -49,35 +48,36 @@ class ReferenceTest {
 
     @Test
     fun `every case has its contract and an outcome that matches its files`() {
+        // expect
         Reference.cases.forEach { case ->
             assertThat(case.contract).`as`(case.name).isRegularFile()
 
-            if (case.outcome == "failed") {
+            if (case.rejected) {
                 assertThat(case.expected).`as`(case.name).isEmpty()
+                assertThat(case.rejection).`as`(case.name).isNotEmpty().allMatch { it.startsWith("RIALTO-G") }
             } else {
-                assertThat(
-                    case.outcome,
-                ).`as`(case.name).isEqualTo("generated ${case.expected.size} files")
+                assertThat(case.rejection).`as`(case.name).isEmpty()
+                assertThat(case.outcome).`as`(case.name).isEqualTo("generated ${case.expected.size} files")
             }
         }
     }
 
     @Test
     fun `every reference file is UTF-8 text at a path a generated file can have`() {
+        // given
         val files = Reference.cases.flatMap { it.expected.entries }
+        val decoder =
+            Charsets.UTF_8
+                .newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
 
+        // expect
         assertThat(files).isNotEmpty()
-
         files.forEach { (path, file) ->
             assertThat(file.isRegularFile()).isTrue()
             val bytes = file.readBytes()
-            val text =
-                Charsets.UTF_8
-                    .newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(bytes))
-                    .toString()
+            val text = decoder.decode(ByteBuffer.wrap(bytes)).toString()
 
             assertThat(GeneratedFile(path, text).bytes).`as`(path).isEqualTo(bytes)
         }
@@ -85,12 +85,13 @@ class ReferenceTest {
 
     @Test
     fun `no files compare as nothing matching, different or unexpected`() {
-        val comparison =
-            Reference.compare(
-                Reference.cases.first { it.expected.isNotEmpty() },
-                emptyList(),
-            )
+        // given
+        val case = Reference.cases.first { it.expected.isNotEmpty() }
 
+        // when
+        val comparison = Reference.compare(case, emptyList())
+
+        // then
         assertThat(comparison.matching).isEmpty()
         assertThat(comparison.different).isEmpty()
         assertThat(comparison.unexpected).isEmpty()
@@ -98,12 +99,35 @@ class ReferenceTest {
 
     @Test
     fun `the ratchet of a case lies between zero and its number of files`() {
+        // expect
         assertThat(Reference.coverage.values).allMatch { it >= 0 }
-
         Reference.cases.forEach { case ->
-            assertThat(
-                Reference.coverage.getValue(case.name),
-            ).`as`(case.name).isLessThanOrEqualTo(case.expected.size)
+            val ratchet = Reference.coverage.getValue(case.name)
+            assertThat(ratchet).`as`(case.name).isLessThanOrEqualTo(case.expected.size)
         }
+    }
+
+    @Test
+    fun `every case has the options of its generation`() {
+        // given
+        val shipment = Reference.cases.single { it.name == "example-shipment" }
+        val minimal = Reference.cases.single { it.name == "contract-minimal" }
+
+        // expect
+        assertThat(shipment.options.api).isNull()
+        assertThat(shipment.options.api("apiV1").basePath).isEqualTo("/v1")
+        assertThat(shipment.options.api("api").modelNameSuffix).isEqualTo("V2")
+        assertThat(shipment.options.sources).allMatch { it.startsWith(Reference.root) && it.isDirectory() }
+        assertThat(minimal.options.api("api").apiPackage).isEqualTo("com.example.api")
+        assertThat(minimal.options.sources).isEmpty()
+    }
+
+    @Test
+    fun `only a rejected case of the reference can be marked rejected`() {
+        // given
+        val rejectedCases = Reference.cases.filter { it.rejected }.map { it.name }
+
+        // expect
+        assertThat(rejectedCases).containsAll(Reference.rejecting)
     }
 }

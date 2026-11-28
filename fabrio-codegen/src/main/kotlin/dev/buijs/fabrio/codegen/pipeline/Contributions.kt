@@ -13,18 +13,22 @@
 
 package dev.buijs.fabrio.codegen.pipeline
 
+import dev.buijs.rialto.core.diagnostics.Location
+import dev.buijs.rialto.core.diagnostics.Severity
+import dev.buijs.rialto.core.document.LocatedDocument
 import kotlin.reflect.KClass
 
 /**
  * The key of one contribution and the type of its value. Keys are compared by identity: declare
- * each once, as a constant next to the pass that writes it.
+ * each once, as a constant next to the pass that writes it. Writing two different keys with the same name in
+ * one run fails; reading with a key no pass wrote gives null, also when another key has its name.
  *
  * ```kotlin
  * val ENTITY_CLASSES = ContributionKey.of<Map<String, EntityClass>>("domain.entity-classes")
  * ```
  */
 class ContributionKey<T : Any>(
-    /** A name for messages, unique by convention: `<profile>.<what>`. */
+    /** A unique name, for messages: `<profile>.<what>`. */
     val name: String,
     val type: KClass<T>,
 ) {
@@ -35,24 +39,58 @@ class ContributionKey<T : Any>(
     }
 }
 
+/**
+ * A finding of generation, with an identifier of Fabrio's own (C5.11), apart from the standard codes of validation.
+ * An [Severity.ERROR] rejects the contract: the run generates no files (C5.5).
+ */
+data class GenerationDiagnostic(
+    val severity: Severity,
+    /** The stable identifier, such as `RIALTO-G006`. */
+    val id: String,
+    val message: String,
+    /** Where in the contract it is about: the file, also of a fragment, its line and column, and the JSON Pointer. */
+    val location: Location,
+    /** The check or pass that reported it. */
+    val reporter: String,
+) {
+    override fun toString(): String = "$id $message ($location)"
+}
+
+/** Whether one of these findings is an error, which rejects the contract. */
+fun Iterable<GenerationDiagnostic>.hasErrors(): Boolean = any { it.severity == Severity.ERROR }
+
 /** What the passes contributed, as emitters read it. */
 interface Contributions {
     /** The value of [key], or null when no pass wrote it. */
     operator fun <T : Any> get(key: ContributionKey<T>): T?
 
     /** The value of [key]; fails when no pass wrote it. */
-    fun <T : Any> require(key: ContributionKey<T>): T = get(key) ?: error("No pass contributed '$key'")
-
-    /** Every key with a value, in the order they were first written. */
-    val keys: List<ContributionKey<*>>
-
-    /** The pass that wrote [key], or null. */
-    fun writerOf(key: ContributionKey<*>): String?
+    fun <T : Any> getValue(key: ContributionKey<T>): T = get(key) ?: error("No pass contributed '$key'")
 }
 
-/** What one pass writes to; it reads what the passes before it contributed. */
-interface ContributionWriter : Contributions {
-    /** Writes [key]; a key has one writer, which may write it once. */
+/** Where a check or pass reports its findings. */
+interface Reporter {
+    /**
+     * Reports a finding about the element at [pointer] of the contract (`""` for the contract as a whole), located
+     * in the file where it was written. An error rejects the contract.
+     */
+    fun report(
+        severity: Severity,
+        id: String,
+        message: String,
+        pointer: String = "",
+    )
+}
+
+/**
+ * What one pass writes to; it reads what the passes before it contributed. An error it reports stops the run:
+ * no later pass and no emitter runs.
+ */
+interface ContributionWriter :
+    Contributions,
+    Reporter {
+
+    /** Writes [key], once: no pass may put a key that is already written. */
     fun <T : Any> put(
         key: ContributionKey<T>,
         value: T,
@@ -69,30 +107,47 @@ interface ContributionWriter : Contributions {
     )
 }
 
-/** The store of one pipeline run. Values are kept in write order, so the store is deterministic. */
-internal class ContributionStore : Contributions {
-    private val values = linkedMapOf<ContributionKey<*>, Any>()
+/** The store of one pipeline run, on the contract [document] that its findings are located in. */
+internal class ContributionStore(
+    private val document: LocatedDocument,
+) : Contributions {
+    private val values = mutableMapOf<ContributionKey<*>, Any>()
+
+    /** Per key, the pass that wrote it first. */
     private val writers = mutableMapOf<ContributionKey<*>, String>()
+
+    /** Per name, its key: no two keys may share one. */
+    private val keys = mutableMapOf<String, ContributionKey<*>>()
+
+    private val reported = mutableListOf<GenerationDiagnostic>()
+
+    /** What the checks and then the passes reported, in order. */
+    val diagnostics: List<GenerationDiagnostic>
+        get() = reported.toList()
 
     override fun <T : Any> get(key: ContributionKey<T>): T? = values[key]?.let(key.type.javaObjectType::cast)
 
-    override val keys: List<ContributionKey<*>> get() = values.keys.toList()
-
-    override fun writerOf(key: ContributionKey<*>): String? = writers[key]
+    /** Where the check or pass [name] reports. */
+    fun reporter(name: String): Reporter =
+        object : Reporter {
+            override fun report(
+                severity: Severity,
+                id: String,
+                message: String,
+                pointer: String,
+            ) {
+                reported += GenerationDiagnostic(severity, id, message, document.locate(pointer), name)
+            }
+        }
 
     /** The writer of the pass [pass]. */
     fun writer(pass: String): ContributionWriter =
-        object : ContributionWriter, Contributions by this {
+        object : ContributionWriter, Contributions by this, Reporter by reporter(pass) {
             override fun <T : Any> put(
                 key: ContributionKey<T>,
                 value: T,
             ) {
-                writers[key]?.let {
-                    error(
-                        "Pass '$pass' writes '$key', which pass '$it' already wrote",
-                    )
-                }
-
+                writers[key]?.let { error("Pass '$pass' writes '$key', which pass '$it' already wrote") }
                 set(key, value, pass)
             }
 
@@ -100,9 +155,7 @@ internal class ContributionStore : Contributions {
                 key: ContributionKey<T>,
                 initial: () -> T,
                 change: (T) -> T,
-            ) {
-                set(key, change(get(key) ?: initial()), writers[key] ?: pass)
-            }
+            ) = set(key, change(get(key) ?: initial()), writers[key] ?: pass)
         }
 
     private fun <T : Any> set(
@@ -110,9 +163,11 @@ internal class ContributionStore : Contributions {
         value: T,
         writer: String,
     ) {
-        require(key.type.isInstance(value)) {
-            "'$key' takes a ${key.type.simpleName}, not a ${value::class.simpleName}"
-        }
+        val named = keys.getOrPut(key.name) { key }
+        check(named === key) { "Two contribution keys are named '$key'" }
+
+        // The type parameter is erased, so a value of another type can only arrive through an unchecked cast.
+        check(key.type.isInstance(value)) { "'$key' takes ${key.type.simpleName}, not ${value::class.simpleName}" }
 
         values[key] = value
         writers[key] = writer
