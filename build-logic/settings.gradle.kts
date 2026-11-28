@@ -1,4 +1,3 @@
-// The build logic of Fabrio JVM: the fabrio.* convention plugins the modules apply.
 dependencyResolutionManagement {
     repositories {
         gradlePluginPortal()
@@ -9,5 +8,3 @@ dependencyResolutionManagement {
 
     versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }
 }
-
-rootProject.name = "build-logic"
