@@ -35,4 +35,5 @@ buijs-style-plugin = { group = "dev.buijs.kotlinstyle", name = "kotlin-style-gra
 maven-publish-plugin = { group = "com.vanniktech", name = "gradle-maven-publish-plugin", version.ref = "maven-publish" }
 
 [bundles]
-test = ["assertj", "junit-api", "junit-engine", "junit-params", "junit-platform", "logback"]
+test = ["assertj", "junit-api", "junit-params"]
+test-runtime = ["junit-engine", "junit-platform", "logback"]
