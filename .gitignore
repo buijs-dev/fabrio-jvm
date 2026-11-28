@@ -1,0 +1,13 @@
+/.mcp.json
+/.idea/
+.gradle/
+build/
+# The contracts of the example applications, as rialtoExport wrote them into build/rialto: inputs of the reference.
+!/fabrio-codegen/src/test/resources/reference/inputs/*/build/
+.kotlin/
+node_modules/
+/site/dist/
+/site/.astro/
+/site/public/api/
+.env
+/site/src/content/docs/releases.md

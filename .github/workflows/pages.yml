@@ -1,0 +1,28 @@
+name: Pages
+
+# Builds the site (site/) and deploys it to GitHub Pages, at https://fabrio.buijs.dev/. It deploys from develop, so
+# the site follows every merged slice (a snapshot of the docs); a release is a tag on main.
+# SITE_URL and SITE_BASE (repository variables) override where it is served; empty means https://fabrio.buijs.dev/.
+on:
+  push:
+    branches: [ develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    uses: buijs-dev/ci-templates/.github/workflows/astro-pages.yml@main
+    with:
+      root-dir: site
+      # .env carries SITE_URL and SITE_BASE into the build (astro.config.mjs and scripts/check-links.mjs); empty means the default.
+      prebuild: |
+        printf 'SITE_URL=%s\nSITE_BASE=%s\n' '${{ vars.SITE_URL }}' '${{ vars.SITE_BASE }}' > .env
