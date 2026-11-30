@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import fondamenta from '@buijs-dev/fondamenta/starlight';
 import { loadEnv } from 'vite';
 
 // Where the site is served: https://fabrio.buijs.dev/ (public/CNAME). SITE_URL and SITE_BASE, from the environment
@@ -17,6 +18,8 @@ export default defineConfig({
         starlight({
             title: 'Fabrio',
             description: 'The opinionated framework on Rialto: libraries and code generation for Kotlin services on Quarkus',
+            // The shared style of the buijs-dev sites, in Fabrio's colours.
+            plugins: [fondamenta({ product: 'fabrio' })],
             social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/buijs-dev/fabrio-jvm' }],
             editLink: { baseUrl: 'https://github.com/buijs-dev/fabrio-jvm/edit/develop/site/' },
             sidebar: [

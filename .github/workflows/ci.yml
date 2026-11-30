@@ -49,8 +49,13 @@ jobs:
           node-version-file: site/.nvmrc
           cache: npm
           cache-dependency-path: site/package-lock.json
+          # The site's style, @buijs-dev/fondamenta, is a private package on GitHub Packages.
+          registry-url: https://npm.pkg.github.com
+          scope: '@buijs-dev'
 
       - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: npm ci
 
       - name: Build and check the links
