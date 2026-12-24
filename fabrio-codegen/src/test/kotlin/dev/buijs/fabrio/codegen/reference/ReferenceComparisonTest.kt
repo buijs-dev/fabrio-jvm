@@ -22,7 +22,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import kotlin.io.path.readText
 
-/** The safety net itself: it tells a matching file from a different and an unexpected one. */
+/** Tests that the comparison with the reference tells a matching file from a different or unexpected file. */
 class ReferenceComparisonTest {
     private val case = Reference.cases.single { it.name == "example-shipment-identify-type" }
 

@@ -17,10 +17,11 @@ import dev.buijs.fabrio.codegen.ir.DeclarationRef
 import dev.buijs.fabrio.codegen.ir.MappingSide
 import dev.buijs.fabrio.codegen.ir.TypeKind
 import dev.buijs.fabrio.codegen.ir.TypeRef
+import dev.buijs.rialto.core.model.api.MappingDirection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The storage and the mappings of the IR, built in `DataIrs.kt`. */
+/** Tests the storage and the mappings of the IR. */
 class DataIrsTest : FrontendFixture() {
     @Test
     fun `storage resolves its table and the table of every join and link, by each reference as written`() {
@@ -90,7 +91,7 @@ class DataIrsTest : FrontendFixture() {
         // then
         assertThat(inbound.source.text).isEqualTo("api#/components/schemas/Item")
         assertThat(inbound.target.text).isEqualTo("Item")
-        assertThat(inbound.direction).isEqualTo("both")
+        assertThat(inbound.direction).isEqualTo(MappingDirection.BOTH)
 
         val outboundTarget = outbound.target as MappingSide.Element
         assertThat(outbound.source).isEqualTo(MappingSide.Contract(DeclarationRef.ShapeOf("ItemView")))

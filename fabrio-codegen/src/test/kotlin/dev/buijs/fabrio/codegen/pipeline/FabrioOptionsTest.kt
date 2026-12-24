@@ -15,10 +15,13 @@ package dev.buijs.fabrio.codegen.pipeline
 
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import java.nio.file.Path
 
-/** The options of a generation, read as the build writes them. */
+/** Tests how the options of a generation are read from the form in which the build writes them. */
 class FabrioOptionsTest {
     private val base = Path.of("/project")
 
@@ -31,6 +34,7 @@ class FabrioOptionsTest {
                 "modelPackage" to "com.example.api.model",
                 "contractPackage" to "com.example.contract",
                 "columnsPackage" to "com.example.columns",
+                "domainPackage" to "com.example.domain",
             )
 
         // when
@@ -41,6 +45,7 @@ class FabrioOptionsTest {
         assertThat(read.apis).isEmpty()
         assertThat(read.contractPackage).isEqualTo("com.example.contract")
         assertThat(read.columnsPackage).isEqualTo("com.example.columns")
+        assertThat(read.domainPackage).isEqualTo("com.example.domain")
         assertThat(read.sources).isEmpty()
     }
 
@@ -81,6 +86,32 @@ class FabrioOptionsTest {
     }
 
     @Test
+    fun `the type index is relative to the base, and absent when the build sets none`() {
+        // given
+        val options = mapOf("domainPackage" to "q.domain", "typeIndex" to "build/rialto/contract.jvm.json")
+
+        // when
+        val read = FabrioOptions.of(options, base)
+
+        // then
+        assertThat(read.typeIndex).isEqualTo(base.resolve("build/rialto/contract.jvm.json"))
+        assertThat(FabrioOptions.of(emptyMap(), base).typeIndex).isNull()
+    }
+
+    @TestFactory
+    fun `the type index needs a domain package`(): List<DynamicTest> =
+        listOf<Pair<String, () -> FabrioOptions>>(
+            "in the options of a build" to { FabrioOptions.of(mapOf("typeIndex" to "contract.jvm.json"), base) },
+            "in options made without a build" to { FabrioOptions(typeIndex = base) },
+        ).map { (name, create) ->
+            dynamicTest(name) {
+                assertThatThrownBy { create() }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+                    .hasMessage("typeIndex needs a domainPackage, the package of the domain code Fabrio generates")
+            }
+        }
+
+    @Test
     fun `a name suffix or base path for every source needs no packages for every source`() {
         // given
         val options = mapOf("apiNameSuffix" to "Api", "v1.apiPackage" to "com.example.v1", "v1.modelPackage" to "m")
@@ -93,26 +124,39 @@ class FabrioOptionsTest {
         assertThat(read.api("v1").apiNameSuffix).isEqualTo("Api")
     }
 
-    @Test
-    fun `an unknown option, half of the packages or a source without packages fails`() {
-        // given
-        val typo = mapOf("apiPackge" to "a", "v1.contractPackage" to "b", ".apiPackage" to "c")
-        val half = mapOf("apiPackage" to "com.example.api")
-        val incomplete = mapOf("v1.basePath" to "/v1")
-        val noModel = mapOf("apiPackage" to "com.example.api", "v1.basePath" to "/v1")
-
-        // expect
-        assertThatThrownBy { FabrioOptions.of(typo, base) }
-            .isInstanceOf(IllegalArgumentException::class.java)
-            .hasMessage("Unknown generator options: .apiPackage, apiPackge, v1.contractPackage")
-        assertThatThrownBy { FabrioOptions.of(half, base) }
-            .isInstanceOf(IllegalArgumentException::class.java)
-            .hasMessage("apiPackage and modelPackage go together when no source has options of its own")
-        assertThatThrownBy { FabrioOptions.of(incomplete, base) }
-            .isInstanceOf(IllegalArgumentException::class.java)
-            .hasMessage("No apiPackage and modelPackage for the API source 'v1'")
-        assertThatThrownBy { FabrioOptions.of(noModel, base) }
-            .isInstanceOf(IllegalArgumentException::class.java)
-            .hasMessage("No modelPackage for the API source 'v1'")
-    }
+    @TestFactory
+    fun `an unknown option, half of the packages or a source without packages fails`(): List<DynamicTest> =
+        listOf(
+            Triple(
+                "unknown options",
+                mapOf("apiPackge" to "a", "v1.contractPackage" to "b", ".apiPackage" to "c"),
+                "Unknown generator options: .apiPackage, apiPackge, v1.contractPackage",
+            ),
+            Triple(
+                "half of the packages",
+                mapOf("apiPackage" to "com.example.api"),
+                "apiPackage and modelPackage go together when no source has options of its own",
+            ),
+            Triple(
+                "a source without packages",
+                mapOf("v1.basePath" to "/v1"),
+                "No apiPackage and modelPackage for the API source 'v1'",
+            ),
+            Triple(
+                "a source without the modelPackage that every source lacks",
+                mapOf("apiPackage" to "com.example.api", "v1.basePath" to "/v1"),
+                "No modelPackage for the API source 'v1'",
+            ),
+            Triple(
+                "a source with only an apiPackage of its own",
+                mapOf("v1.apiPackage" to "com.example.api"),
+                "No modelPackage for the API source 'v1'",
+            ),
+        ).map { (name, options, message) ->
+            dynamicTest(name) {
+                assertThatThrownBy { FabrioOptions.of(options, base) }
+                    .isInstanceOf(IllegalArgumentException::class.java)
+                    .hasMessage(message)
+            }
+        }
 }

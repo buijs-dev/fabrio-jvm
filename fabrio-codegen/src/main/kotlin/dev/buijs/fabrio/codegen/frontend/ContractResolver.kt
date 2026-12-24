@@ -21,17 +21,20 @@ import dev.buijs.fabrio.codegen.ir.SourceIr.Sql
 import dev.buijs.fabrio.codegen.ir.TableRef
 import dev.buijs.fabrio.codegen.ir.TypeRef
 import dev.buijs.fabrio.codegen.ir.typeKind
-import dev.buijs.rialto.core.model.Contract
-import dev.buijs.rialto.core.model.TypeExpression
-import dev.buijs.rialto.core.sources.ExternalRef
-import dev.buijs.rialto.core.sources.LoadedSource
-import dev.buijs.rialto.core.sources.Sources
+import dev.buijs.rialto.core.model.api.Contract
+import dev.buijs.rialto.core.model.api.TypeExpression
+import dev.buijs.rialto.core.sources.api.SourceContent
+import dev.buijs.rialto.core.sources.api.SourceRef
+import dev.buijs.rialto.core.sources.api.Sources
 import java.nio.file.Path
 
 /**
- * Looks up the references of one contract that rialto-core validated. Validation already resolved every
- * reference (K1.2) and checked every type expression, so the resolver only looks them up; it checks nothing again
- * (K1.7). A lookup that still fails is a gap in the checks of rialto-core, not a mistake of the author, and is an
+ * Looks up the references of one contract that rialto-core validated.
+ *
+ * Validation already resolved every reference (K1.2) and checked every type expression. The resolver therefore checks
+ * nothing again (K1.7).
+ *
+ * A lookup that still fails is a gap in the checks of rialto-core and not a mistake of the author. It is an
  * [IllegalStateException].
  */
 internal class ContractResolver(
@@ -42,36 +45,36 @@ internal class ContractResolver(
     fun source(name: String): SourceIr {
         val source =
             sources.loaded[name]
-                ?: unresolved("the source '$name' was not loaded")
+                ?: throw unresolved("the source '$name' was not loaded")
 
         val declaration = contract.sources.getValue(name)
         return when (source) {
-            is LoadedSource.Document -> {
+            is SourceContent.Document -> {
                 Document(name, declaration, source.file, source.document)
             }
-            is LoadedSource.Sql -> {
+            is SourceContent.Sql -> {
                 Sql(name, declaration, source.file, source.schema)
             }
         }
     }
 
     fun document(reference: String): DocumentRef {
-        val ref = ExternalRef.of(reference)
+        val ref = SourceRef.of(reference)
         val element =
             sources.element(reference)
-                ?: unresolved("'$reference' does not resolve")
+                ?: throw unresolved("'$reference' does not resolve")
         return DocumentRef(reference, ref.source, ref.location, element)
     }
 
     fun table(reference: String): TableRef {
-        val ref = ExternalRef.of(reference)
+        val ref = SourceRef.of(reference)
         val table =
             sources.table(reference)
-                ?: unresolved("'$reference' does not resolve")
+                ?: throw unresolved("'$reference' does not resolve")
         val column =
             ref.column?.let {
                 table.columns[it]
-                    ?: unresolved("'$reference' does not resolve")
+                    ?: throw unresolved("'$reference' does not resolve")
             }
 
         return TableRef(reference, ref.source, table, column)
@@ -80,7 +83,7 @@ internal class ContractResolver(
     fun typeRef(text: String): TypeRef =
         typeRef(
             TypeExpression.parse(text)
-                ?: unresolved("'$text' is not a type expression"),
+                ?: throw unresolved("'$text' is not a type expression"),
         )
 
     fun typeRef(expression: TypeExpression): TypeRef =
@@ -105,18 +108,19 @@ internal class ContractResolver(
     fun named(name: String): TypeRef.Named {
         val type =
             contract.types[name]
-                ?: unresolved("no type '$name'")
+                ?: throw unresolved("no type '$name'")
         return TypeRef.Named(name, type.typeKind)
     }
 
-    /** A type or shape name; names are unique over both (K1.3). */
+    /** Returns the type or shape [name], which is unique because types and shapes share their names (K1.3). */
     fun declaration(name: String): DeclarationRef =
         when (name) {
             in contract.types -> DeclarationRef.Type(named(name))
             in contract.shapes -> DeclarationRef.ShapeOf(name)
-            else -> unresolved("no type or shape '$name'")
+            else -> throw unresolved("no type or shape '$name'")
         }
 
-    fun unresolved(message: String): Nothing =
-        error("$file: $message, although rialto-core validated the contract: a gap in its checks")
+    /** Returns the failure of a reference that validation should have rejected, for the caller to throw. */
+    fun unresolved(message: String): IllegalStateException =
+        IllegalStateException("$file: $message, although rialto-core validated the contract: a gap in its checks")
 }

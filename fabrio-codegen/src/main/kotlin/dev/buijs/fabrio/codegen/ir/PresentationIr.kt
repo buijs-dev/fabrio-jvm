@@ -13,18 +13,22 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.core.model.Navigation
-import dev.buijs.rialto.core.model.View
+import dev.buijs.rialto.core.model.api.Navigation
+import dev.buijs.rialto.core.model.api.View
 
-/** A view of `views` (U1). */
+/** A view of the section `views` (U1). */
 data class ViewIr(
     val name: String,
     val declaration: View,
-    /** Every operation the view names (load, submit, list, actions, field options), without duplicates, in order. */
+    /**
+     * The names of the operations that the view uses, in order and without duplicates.
+     *
+     * They come from its load, submit, list, actions and field options.
+     */
     val operations: List<String>,
 )
 
-/** The presentation sections: the views and the navigation (U5.9). */
+/** The presentation sections, which are the views and the navigation (U5.9). */
 data class PresentationIr(
     val views: Map<String, ViewIr>,
     val navigation: Navigation?,

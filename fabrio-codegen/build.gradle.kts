@@ -10,6 +10,13 @@ dependencies {
     api(libs.rialto.core)
 
     testImplementation(libs.bundles.test)
+
+    // The compile test: the generated code compiles against fabrio-foundation, the APIs it annotates with and
+    // stubs of the runtime modules that later slices bring.
+    testImplementation(project(":fabrio-foundation"))
+    testImplementation(libs.kotlin.compiler)
+    testImplementation(libs.jakarta.inject)
+    testImplementation(libs.jakarta.validation)
     testRuntimeOnly(libs.bundles.test.runtime)
 }
 
@@ -20,4 +27,16 @@ tasks.test {
     val report = layout.buildDirectory.file("reports/reference/coverage.txt")
     outputs.file(report).withPropertyName("referenceCoverage")
     systemProperty("fabrio.referenceReport", report.get().asFile.absolutePath)
+}
+
+// Every line and branch of the generator is tested: one no test reaches is a path whose output nobody has seen compile.
+kover {
+    reports {
+        verify {
+            rule {
+                minBound(100, kotlinx.kover.gradle.plugin.dsl.CoverageUnit.LINE)
+                minBound(100, kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH)
+            }
+        }
+    }
 }

@@ -14,8 +14,21 @@ val jacoco =
         .get()
         .requiredVersion
 
+// IntelliJ sets this property on every Gradle build that it starts. A terminal and CI do not have it.
+val startedByIntelliJ =
+    providers
+        .systemProperty("idea.active")
+        .map(String::toBoolean)
+        .getOrElse(false)
+
 kover {
     useJacoco(jacoco)
+
+    // "Run with Coverage" in IntelliJ adds a coverage agent of its own, and a JVM with two JaCoCo agents crashes.
+    // As a result, `koverVerify` has no measurements in a build that IntelliJ starts. Run `check` in a terminal instead.
+    if (startedByIntelliJ) {
+        currentProject { instrumentation { disabledForTestTasks.add("test") } }
+    }
 
     reports {
         filters { excludes { annotatedBy("*Generated*") } }

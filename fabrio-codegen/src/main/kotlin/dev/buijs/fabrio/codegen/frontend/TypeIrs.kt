@@ -18,14 +18,18 @@ import dev.buijs.fabrio.codegen.ir.ShapeIr
 import dev.buijs.fabrio.codegen.ir.ShapePropertyIr
 import dev.buijs.fabrio.codegen.ir.TypeIr
 import dev.buijs.fabrio.codegen.ir.TypeRef
-import dev.buijs.rialto.core.model.Property
-import dev.buijs.rialto.core.model.TypeDecl
+import dev.buijs.rialto.core.model.api.Property
+import dev.buijs.rialto.core.model.api.TypeDecl
 
-/** Every type of the contract, by name. */
+/** Returns every type of the contract, by name. */
 internal fun ContractResolver.types(): Map<String, TypeIr> =
     contract.types.mapValues { (name, type) -> type(name, type) }
 
-/** Every shape of the contract, by name; each property names the property of its source type in [types], or none. */
+/**
+ * Returns every shape of the contract, by name.
+ *
+ * Each property has the property of its source type in [types], when that type has one.
+ */
 internal fun ContractResolver.shapes(types: Map<String, TypeIr>): Map<String, ShapeIr> =
     contract.shapes.mapValues { (name, shape) ->
         val source = named(shape.source)
@@ -74,9 +78,13 @@ private fun ContractResolver.property(
 ): PropertyIr = PropertyIr(name, owner, property, typeRef(property.type))
 
 /**
- * The property [name] of the type [owner], as rialto-core's validation reads it: for a projection the property
- * its path ends in, for a union the identity property its variants share. [open] holds the projection properties
- * whose path is being followed (`Type.property`), so a path that leads back to itself ends.
+ * Returns the property [name] of the type [owner], as the validation of rialto-core reads it.
+ *
+ * For a projection this is the property at the end of its path. For a union it is the identity property that its
+ * variants share.
+ *
+ * [open] has the projection properties whose path is being followed, in the form `Type.property`. A path that leads
+ * back to itself therefore ends.
  */
 private fun ContractResolver.propertyOf(
     owner: String,
@@ -102,11 +110,13 @@ private fun ContractResolver.propertyOf(
         else -> {
             null
         }
-    } ?: unresolved("no property '$name' on '$owner'")
+    } ?: throw unresolved("no property '$name' on '$owner'")
 
 /**
- * The identity properties that every entity variant of [union] has, with the same type, as the first entity
- * variant declares them; variants that are no entity are left out, as rialto-core's validation does.
+ * Returns the identity properties that every entity variant of [union] has with the same type.
+ *
+ * They are the properties as the first entity variant declares them. A variant that is no entity does not count, as in
+ * the validation of rialto-core.
  */
 private fun ContractResolver.sharedIdentity(union: TypeDecl.Union): Map<String, PropertyIr> {
     val entities =
@@ -119,14 +129,19 @@ private fun ContractResolver.sharedIdentity(union: TypeDecl.Union): Map<String, 
     val shared =
         first.properties.filter { (property, declaration) ->
             entities.all { (_, entity) ->
-                property in entity.identity && entity.properties[property]?.type == declaration.type
+                // An identity names properties of its entity (D2.2).
+                property in entity.identity && entity.properties.getValue(property).type == declaration.type
             }
         }
 
     return properties(owner, shared)
 }
 
-/** The property the dotted [path] (`destination.city`) ends in, from [owner], through named types and elements. */
+/**
+ * Returns the property at the end of the dotted [path] from [owner], such as `destination.city`.
+ *
+ * The path goes through named types and through the elements of collections.
+ */
 private fun ContractResolver.propertyAt(
     owner: String,
     path: String,
@@ -146,7 +161,7 @@ private fun ContractResolver.propertyAt(
 
     val next =
         element as? TypeRef.Named
-            ?: unresolved("'$path' steps into '${property.name}', which has no properties")
+            ?: throw unresolved("'$path' steps into '${property.name}', which has no properties")
 
     return propertyAt(next.name, path.substringAfter('.'), open)
 }

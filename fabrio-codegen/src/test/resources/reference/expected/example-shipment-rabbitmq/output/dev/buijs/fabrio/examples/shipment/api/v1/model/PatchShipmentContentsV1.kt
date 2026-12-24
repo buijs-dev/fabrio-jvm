@@ -30,6 +30,7 @@ import java.util.UUID
 data class PatchShipmentContentsV1(
     @param:JsonProperty("lines")
     @get:JsonProperty("lines")
+    @field:NotNull
     @field:Size(max = 100)
     @field:Valid
     val lines: Presence<List<@Valid ReconcileShipmentLineV1>?> = Presence.absent(),

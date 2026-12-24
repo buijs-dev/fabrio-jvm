@@ -2132,14 +2132,16 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
             "name": "offset",
             "in": "query",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32"
             }
           }
         ]
@@ -3383,6 +3385,7 @@
         "required": false,
         "schema": {
           "type": "integer",
+          "format": "int32",
           "minimum": 1,
           "maximum": 100,
           "default": 20
@@ -3565,10 +3568,7 @@
             ]
           },
           "serviceCodes": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": "array",
             "items": {
               "type": "string"
             }
@@ -3640,6 +3640,7 @@
           },
           "status": {
             "type": "integer",
+            "format": "int32",
             "minimum": 400,
             "maximum": 599
           },
@@ -4284,10 +4285,7 @@
         "additionalProperties": false,
         "properties": {
           "lines": {
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReconcileShipmentLine"
             },
@@ -4407,6 +4405,7 @@
           },
           "total": {
             "type": "integer",
+            "format": "int32",
             "minimum": 0
           }
         },

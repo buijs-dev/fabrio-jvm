@@ -13,16 +13,23 @@ rialto = "1.0.0-SNAPSHOT"
 
 # Libraries
 assertj = "3.27.7"
+jakarta-inject = "2.0.1"
+jakarta-validation = "3.1.1"
 junit = "6.1.2"
 logback = "1.6.4"
 
 [libraries]
 assertj = { group = "org.assertj", name = "assertj-core", version.ref = "assertj" }
+jakarta-inject = { group = "jakarta.inject", name = "jakarta.inject-api", version.ref = "jakarta-inject" }
+jakarta-validation = { group = "jakarta.validation", name = "jakarta.validation-api", version.ref = "jakarta-validation" }
 junit-api = { group = "org.junit.jupiter", name = "junit-jupiter-api", version.ref = "junit" }
 junit-engine = { group = "org.junit.jupiter", name = "junit-jupiter-engine", version.ref = "junit" }
 junit-params = { group = "org.junit.jupiter", name = "junit-jupiter-params", version.ref = "junit" }
 junit-platform = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junit" }
 logback = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
+
+# The Kotlin compiler, for the test that compiles the generated code
+kotlin-compiler = { group = "org.jetbrains.kotlin", name = "kotlin-compiler-embeddable", version.ref = "kotlin" }
 
 # Rialto: the contract model, loading and validation (packages dev.buijs.rialto.core.*)
 rialto-core = { group = "dev.buijs.rialto", name = "rialto-core", version.ref = "rialto" }

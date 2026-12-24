@@ -1,0 +1,16 @@
+# OpenAPI 3.0 writes a reference that admits null as the only schema of an allOf with nullable next to it (M2.8): a
+# nullable nested model, and a list whose elements may be null, both mapped in both directions.
+rialto: "1.0.0"
+info: {name: nullable-ref, version: 1.0.0}
+sources:
+  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}
+types:
+  Tag: {kind: value, properties: {name: {type: string}}}
+  Holder:
+    kind: value
+    properties:
+      tag: {type: Tag, nullable: true}
+      tags: {type: "list<Tag?>"}
+mappings:
+  - {source: api#/components/schemas/Holder, target: Holder, direction: both}
+  - {source: api#/components/schemas/Tag, target: Tag, direction: both}

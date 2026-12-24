@@ -190,7 +190,8 @@
             "type": "string"
           },
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "code": {
             "type": "string"

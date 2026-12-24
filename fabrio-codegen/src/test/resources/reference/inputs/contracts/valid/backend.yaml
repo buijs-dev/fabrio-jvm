@@ -42,7 +42,11 @@ errors:
     field: {location: /pointer, code: /code, detail: /detail}
     locationFormat: pointer
 mappings:
-  - {source: api#/components/schemas/Order, target: Order, direction: both}
+  - source: api#/components/schemas/Order
+    target: Order
+    direction: both
+    properties:
+      status: {members: {open: open, closed: closed}}
 storage:
   Order:
     table: db#orders

@@ -16,14 +16,14 @@ package dev.buijs.fabrio.codegen.frontend
 import dev.buijs.fabrio.codegen.ir.MappingIr
 import dev.buijs.fabrio.codegen.ir.MappingSide
 import dev.buijs.fabrio.codegen.ir.StorageIr
-import dev.buijs.rialto.core.model.ColumnRef
-import dev.buijs.rialto.core.model.Storage
+import dev.buijs.rialto.core.model.api.Storage
+import dev.buijs.rialto.core.model.api.StorageColumn
 
-/** Every mapping of the contract, in order. */
+/** Returns every mapping of the contract, in order. */
 internal fun ContractResolver.mappings(): List<MappingIr> =
     contract.mappings.map { mapping -> MappingIr(mapping, side(mapping.source), side(mapping.target)) }
 
-/** The storage of every stored type, by the name of the type. */
+/** Returns the storage of every stored type, by the name of the type. */
 internal fun ContractResolver.storage(): Map<String, StorageIr> =
     contract.storage.mapValues { (name, storage) -> storage(name, storage) }
 
@@ -42,9 +42,9 @@ private fun ContractResolver.storage(
     val joined =
         storage.columns.values.flatMap { column ->
             when (column) {
-                is ColumnRef.Plain -> emptyList()
-                is ColumnRef.Join -> listOf(column.table)
-                is ColumnRef.JoinPath -> column.steps.map { it.table }
+                is StorageColumn.Plain -> emptyList()
+                is StorageColumn.Join -> listOf(column.table)
+                is StorageColumn.JoinPath -> column.steps.map { it.table }
             }
         }
 

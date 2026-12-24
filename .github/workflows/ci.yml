@@ -3,6 +3,11 @@ name: CI
 # Builds and tests every module with the style check, and builds the site. The safety net
 # (ReferenceOutputTest) runs with the tests; its reference output is committed, so CI needs no
 # other repository. rialto-core and the style plugin (dev.buijs.kotlin-style) come from the snapshots on Repsy.
+# The build job uploads the coverage report of every test, which `check` writes, to Codecov. On develop the -SNAPSHOT
+# version of every published module is then published to Repsy, only when every other job passed.
+#
+# A new push to a pull request cancels its running CI. On develop runs wait for each other instead, so an older snapshot
+# never replaces a newer one.
 on:
   push:
     branches: [ main, develop ]
@@ -12,6 +17,10 @@ on:
 permissions:
   contents: read
   packages: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -29,6 +38,13 @@ jobs:
 
       - name: Build and test
         run: ./gradlew build kotlinStyleCheck --stacktrace
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: build/reports/kover/report.xml
+          fail_ci_if_error: true
 
       - name: Reference coverage
         if: always()
@@ -60,3 +76,11 @@ jobs:
 
       - name: Build and check the links
         run: npm run build
+
+  snapshot:
+    needs: [ build, site ]
+    if: github.ref == 'refs/heads/develop'
+    uses: buijs-dev/ci-templates/.github/workflows/publish-snapshot.yml@main
+    with:
+      root-dir: ${{ vars.ROOT_DIR || '.' }}
+    secrets: inherit

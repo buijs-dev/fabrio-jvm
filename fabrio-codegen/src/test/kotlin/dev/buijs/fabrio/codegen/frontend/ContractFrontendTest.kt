@@ -13,19 +13,25 @@
 
 package dev.buijs.fabrio.codegen.frontend
 
+import dev.buijs.fabrio.codegen.ir.ContractIr
 import dev.buijs.fabrio.codegen.ir.SourceIr
 import dev.buijs.fabrio.codegen.reference.Reference
-import dev.buijs.rialto.core.diagnostics.Severity
-import dev.buijs.rialto.core.model.SourceKind
+import dev.buijs.rialto.core.diagnostics.api.Severity
+import dev.buijs.rialto.core.model.api.SourceKind
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.assertj.core.api.Assertions.catchThrowableOfType
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import kotlin.io.path.writeText
 
 /**
- * The frontend: only a valid contract becomes an IR, and a rejected one says why. The IR as a whole: what it takes
- * from the contract as is, where each element was written, and its lookups by name.
+ * Tests that only a valid contract becomes an IR, and that a rejected contract says why.
+ *
+ * The class also tests the IR as a whole. That is what it takes from the contract as it is, where each element was
+ * written, and its lookups by name.
  */
 class ContractFrontendTest : FrontendFixture() {
     @Test
@@ -147,20 +153,22 @@ class ContractFrontendTest : FrontendFixture() {
         assertThat(events.kind).isEqualTo(SourceKind.ASYNCAPI)
     }
 
-    @Test
-    fun `a lookup of a name the contract does not have fails with the name`() {
-        // given
-        val ir = build("")
-
-        // expect
-        assertThatThrownBy { ir.source("missing") }.hasMessage("No source 'missing' in test")
-        assertThatThrownBy { ir.type("Missing") }.hasMessage("No type 'Missing' in test")
-        assertThatThrownBy { ir.shape("Missing") }.hasMessage("No shape 'Missing' in test")
-        assertThatThrownBy { ir.operation("missing") }.hasMessage("No operation 'missing' in test")
-        assertThatThrownBy { ir.storage("Missing") }.hasMessage("No storage 'Missing' in test")
-        assertThatThrownBy { ir.event("Missing") }.hasMessage("No event 'Missing' in test")
-        assertThatThrownBy { ir.stream("missing") }.hasMessage("No stream 'missing' in test")
-        assertThatThrownBy { ir.subscription("missing") }.hasMessage("No subscription 'missing' in test")
-        assertThatThrownBy { ir.view("Missing") }.hasMessage("No view 'Missing' in test")
-    }
+    @TestFactory
+    fun `a lookup of a name the contract does not have fails with the name`(): List<DynamicTest> =
+        listOf<Pair<String, (ContractIr) -> Any?>>(
+            "No source 'missing' in test" to { it.source("missing") },
+            "No type 'Missing' in test" to { it.type("Missing") },
+            "No shape 'Missing' in test" to { it.shape("Missing") },
+            "No operation 'missing' in test" to { it.operation("missing") },
+            "No storage 'Missing' in test" to { it.storage("Missing") },
+            "No event 'Missing' in test" to { it.event("Missing") },
+            "No stream 'missing' in test" to { it.stream("missing") },
+            "No subscription 'missing' in test" to { it.subscription("missing") },
+            "No view 'Missing' in test" to { it.view("Missing") },
+        ).map { (message, lookup) ->
+            dynamicTest(message) {
+                val ir = build("")
+                assertThatThrownBy { lookup(ir) }.hasMessage(message)
+            }
+        }
 }

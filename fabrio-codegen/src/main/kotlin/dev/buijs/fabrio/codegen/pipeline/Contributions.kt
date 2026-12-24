@@ -13,22 +13,26 @@
 
 package dev.buijs.fabrio.codegen.pipeline
 
-import dev.buijs.rialto.core.diagnostics.Location
-import dev.buijs.rialto.core.diagnostics.Severity
-import dev.buijs.rialto.core.document.LocatedDocument
+import dev.buijs.rialto.core.diagnostics.api.Location
+import dev.buijs.rialto.core.diagnostics.api.Severity
+import dev.buijs.rialto.core.document.api.LocatedDocument
 import kotlin.reflect.KClass
 
 /**
- * The key of one contribution and the type of its value. Keys are compared by identity: declare
- * each once, as a constant next to the pass that writes it. Writing two different keys with the same name in
- * one run fails; reading with a key no pass wrote gives null, also when another key has its name.
+ * The key of one contribution, with the type of its value.
+ *
+ * Keys are compared by identity. Declare each key once, as a constant next to the pass that writes it.
  *
  * ```kotlin
  * val ENTITY_CLASSES = ContributionKey.of<Map<String, EntityClass>>("domain.entity-classes")
  * ```
+ *
+ * **Edge cases:**
+ * - Writing two different keys with the same name in one run fails.
+ * - Reading a key that no pass wrote returns `null`, also when another key has the same name.
  */
 class ContributionKey<T : Any>(
-    /** A unique name, for messages: `<profile>.<what>`. */
+    /** A unique name for messages, in the form `<profile>.<what>`. */
     val name: String,
     val type: KClass<T>,
 ) {
@@ -40,15 +44,21 @@ class ContributionKey<T : Any>(
 }
 
 /**
- * A finding of generation, with an identifier of Fabrio's own (C5.11), apart from the standard codes of validation.
- * An [Severity.ERROR] rejects the contract: the run generates no files (C5.5).
+ * A finding of the generation, with an identifier of Fabrio itself (C5.11).
+ *
+ * These identifiers are separate from the standard codes of validation. A finding with [Severity.ERROR] rejects the
+ * contract, so the run generates no files (C5.5).
  */
 data class GenerationDiagnostic(
     val severity: Severity,
     /** The stable identifier, such as `RIALTO-G006`. */
     val id: String,
     val message: String,
-    /** Where in the contract it is about: the file, also of a fragment, its line and column, and the JSON Pointer. */
+    /**
+     * The place in the contract that the finding is about.
+     *
+     * It has the file, also when that is a fragment, the line and column, and the JSON Pointer.
+     */
     val location: Location,
     /** The check or pass that reported it. */
     val reporter: String,
@@ -56,49 +66,56 @@ data class GenerationDiagnostic(
     override fun toString(): String = "$id $message ($location)"
 }
 
-/** Whether one of these findings is an error, which rejects the contract. */
+/** Returns whether one of these findings is an error, which rejects the contract. */
 fun Iterable<GenerationDiagnostic>.hasErrors(): Boolean = any { it.severity == Severity.ERROR }
 
-/** What the passes contributed, as emitters read it. */
+/** What the passes contributed, for the emitters to read. */
 interface Contributions {
-    /** The value of [key], or null when no pass wrote it. */
+    /** Returns the value of [key], or `null` when no pass wrote it. */
     operator fun <T : Any> get(key: ContributionKey<T>): T?
 
-    /** The value of [key]; fails when no pass wrote it. */
+    /**
+     * Returns the value of [key].
+     *
+     * @throws IllegalStateException if no pass wrote [key]
+     */
     fun <T : Any> getValue(key: ContributionKey<T>): T = get(key) ?: error("No pass contributed '$key'")
 }
 
-/** Where a check or pass reports its findings. */
+/** Collects the findings of a check or pass. */
 interface Reporter {
     /**
-     * Reports a finding about the element at [pointer] of the contract (`""` for the contract as a whole), located
-     * in the file where it was written. An error rejects the contract.
+     * Reports a finding about the element at [pointer] of the contract, which is `""` for the whole contract.
+     *
+     * The finding is located in the file where the element was written. An error rejects the contract.
      */
     fun report(
         severity: Severity,
         id: String,
         message: String,
-        pointer: String = "",
+        pointer: String,
     )
 }
 
 /**
- * What one pass writes to; it reads what the passes before it contributed. An error it reports stops the run:
- * no later pass and no emitter runs.
+ * The place where one pass writes its contributions, and reads those of the passes before it.
+ *
+ * An error that the pass reports stops the run, so that no later pass and no emitter runs.
  */
 interface ContributionWriter :
     Contributions,
     Reporter {
 
-    /** Writes [key], once: no pass may put a key that is already written. */
+    /** Writes [value] for [key], which no pass may have written before. */
     fun <T : Any> put(
         key: ContributionKey<T>,
         value: T,
     )
 
     /**
-     * Changes [key], which this pass or an earlier one wrote, or writes it from [initial]: for a
-     * value that several passes add to, such as the members of one generated class.
+     * Changes the value of [key], or writes it from [initial] when no pass wrote it before.
+     *
+     * This is for a value that several passes add to, such as the members of one generated class.
      */
     fun <T : Any> update(
         key: ContributionKey<T>,
@@ -107,27 +124,31 @@ interface ContributionWriter :
     )
 }
 
-/** The store of one pipeline run, on the contract [document] that its findings are located in. */
+/**
+ * Stores the contributions and findings of one run of the pipeline.
+ *
+ * The findings are located in the contract [document].
+ */
 internal class ContributionStore(
     private val document: LocatedDocument,
 ) : Contributions {
     private val values = mutableMapOf<ContributionKey<*>, Any>()
 
-    /** Per key, the pass that wrote it first. */
+    /** The pass that first wrote each key. */
     private val writers = mutableMapOf<ContributionKey<*>, String>()
 
-    /** Per name, its key: no two keys may share one. */
+    /** The key with each name, because no two keys may share one. */
     private val keys = mutableMapOf<String, ContributionKey<*>>()
 
     private val reported = mutableListOf<GenerationDiagnostic>()
 
-    /** What the checks and then the passes reported, in order. */
+    /** The findings of the checks and then of the passes, in the order in which they were reported. */
     val diagnostics: List<GenerationDiagnostic>
         get() = reported.toList()
 
     override fun <T : Any> get(key: ContributionKey<T>): T? = values[key]?.let(key.type.javaObjectType::cast)
 
-    /** Where the check or pass [name] reports. */
+    /** Returns the reporter for the check or pass [name]. */
     fun reporter(name: String): Reporter =
         object : Reporter {
             override fun report(
@@ -140,7 +161,7 @@ internal class ContributionStore(
             }
         }
 
-    /** The writer of the pass [pass]. */
+    /** Returns the writer for the pass [pass]. */
     fun writer(pass: String): ContributionWriter =
         object : ContributionWriter, Contributions by this, Reporter by reporter(pass) {
             override fun <T : Any> put(

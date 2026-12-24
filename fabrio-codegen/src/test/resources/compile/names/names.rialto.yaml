@@ -1,0 +1,42 @@
+# Names and texts that Kotlin only takes escaped: hard keywords as properties, a variant of two unions with one
+# discriminator value, literals with quotes, dollars and line breaks, descriptions that end or open a comment, and a
+# list whose elements can fail, so its mapper names their index. A nested model behind the only schema of an `allOf`,
+# as OpenAPI 3.0 writes a reference with keywords next to it, also as the elements of an array (M3.13). Lists whose
+# elements may be null on one side, on the other or on both.
+rialto: "1.0.0"
+info: {name: names, version: 1.0.0}
+sources:
+  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}
+types:
+  Level: {kind: enum, members: [low, high], description: "Ends a comment */ and opens one /* here."}
+  Box:
+    kind: value
+    description: "A box: */ /* \"$x\""
+    properties:
+      object: {type: string, maxLength: 10, pattern: "^[^\n\t\"$]+$", description: "*/"}
+      in: {type: Level}
+      is: {type: 'list<string>', uniqueItems: true}
+      grid: {type: 'list<int32>'}
+      pin: {type: Pin}
+      pins: {type: 'list<Pin>'}
+      maybe: {type: 'list<Pin?>'}
+      counts: {type: 'list<int32>'}
+      slots: {type: 'list<int32?>'}
+  Part: {kind: entity, identity: [object], properties: {object: {type: uuid}}}
+  Crate:
+    kind: entity
+    identity: [id]
+    properties:
+      id: {type: uuid}
+      parts: {type: 'list<Part>', relation: owned, uniqueItems: true}
+  Dot: {kind: value, properties: {size: {type: int32}}}
+  Pin: {kind: value, properties: {at: {type: string}}}
+  Shape: {kind: union, discriminator: kind, variants: {"d\"o$t": Dot, "pi\nn": Pin}}
+  Form: {kind: union, discriminator: kind, variants: {"d\"o$t": Dot, "pi\nn": Pin}}
+mappings:
+  - source: api#/components/schemas/Box
+    target: Box
+    direction: both
+    properties:
+      in: {members: {"lo\"w": low, "hi$gh\n": high}, fallback: low}
+  - {source: api#/components/schemas/Pin, target: Pin, direction: both}

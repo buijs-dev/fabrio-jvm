@@ -15,17 +15,20 @@ package dev.buijs.fabrio.codegen.pipeline
 
 import dev.buijs.fabrio.codegen.frontend.ContractFrontend
 import dev.buijs.fabrio.codegen.ir.ContractIr
-import dev.buijs.rialto.core.diagnostics.Diagnostic
+import dev.buijs.rialto.core.diagnostics.api.Diagnostic
 import java.nio.file.Path
 
 /**
- * One rule of what Fabrio can generate: it reads the [ContractIr] and reports, through [Reporter.report], an error
- * for a contract that Fabrio rejects (`RIALTO-G…`) rather than throwing, which is a failure of Fabrio itself
- * (C5.11). Checks depend on nothing but the IR, so every check runs and a rejected contract comes back with all
- * its errors at once; the passes run only on a contract no check rejected.
+ * One rule about what Fabrio can generate.
+ *
+ * A check reads the [ContractIr] and reports an error through [Reporter.report] for a contract that Fabrio rejects
+ * (`RIALTO-G…`). It does not throw, because an exception is a failure of Fabrio itself (C5.11).
+ *
+ * A check only depends on the IR. Every check therefore runs, and a rejected contract comes back with all its errors at
+ * once. The passes only run on a contract that no check rejected.
  */
 interface Check {
-    /** A unique name, for messages: `<profile>.<what>`. */
+    /** A unique name for messages, in the form `<profile>.<what>`. */
     val name: String
 
     fun check(
@@ -35,17 +38,25 @@ interface Check {
 }
 
 /**
- * One step of the meaning of a profile: it reads the [ContractIr], and what earlier passes
- * contributed, and contributes what the emitters need. A pass never changes the IR and writes
- * no files. It runs on a contract that no [Check] rejected; what Fabrio cannot generate is a check's to reject.
- * An error a pass still reports through [ContributionWriter.report] stops the run: no later pass runs, so a pass
- * may rely on what the passes before it contributed.
+ * One step in working out the meaning of a profile.
+ *
+ * A pass reads the [ContractIr] and what earlier passes contributed, and contributes what the emitters need. It never
+ * changes the IR and writes no files.
+ *
+ * A pass only runs on a contract that no [Check] rejected, so a check should reject what Fabrio cannot generate.
+ *
+ * A pass can still report an error through [ContributionWriter.report], and then no later pass runs. A pass may
+ * therefore rely on the contributions of the passes before it.
  */
 interface Pass {
-    /** A unique name, for messages: `<profile>.<what>`. */
+    /** A unique name for messages, in the form `<profile>.<what>`. */
     val name: String
 
-    /** The Rialto capabilities this pass implements, such as `domain.entity` (see Terminology in the core spec). */
+    /**
+     * The Rialto capabilities that this pass implements, such as `domain.entity`.
+     *
+     * The core spec explains them under Terminology.
+     */
     val capabilities: Set<String>
 
     fun contribute(
@@ -54,7 +65,11 @@ interface Pass {
     )
 }
 
-/** Turns the IR and the contributions into files. An emitter decides nothing a pass could decide. */
+/**
+ * Writes files from the IR and the contributions.
+ *
+ * An emitter decides nothing that a pass could decide.
+ */
 interface Emitter {
     /** A unique name, for messages. */
     val name: String
@@ -66,8 +81,10 @@ interface Emitter {
 }
 
 /**
- * One generated file: a path relative to the output root, with `/` as separator, and its text, written as UTF-8.
- * The path is relative on every platform: no leading `/`, no drive (`C:`), no `\\` and no NUL.
+ * One generated file, whose [content] is written as UTF-8.
+ *
+ * [path] is relative to the output root on every platform, with `/` as separator. It has no leading `/`, no drive such
+ * as `C:`, no `\` and no NUL.
  */
 data class GeneratedFile(
     val path: String,
@@ -79,7 +96,7 @@ data class GeneratedFile(
         require(path.split('/').none { it in NOT_SEGMENTS }) { "Not a normalized path: '$path'" }
     }
 
-    /** The content as written. */
+    /** The content as it is written to the file. */
     val bytes: ByteArray
         get() = content.toByteArray(Charsets.UTF_8)
 
@@ -88,10 +105,10 @@ data class GeneratedFile(
     private companion object {
         val DRIVE = Regex("^[A-Za-z]:")
 
-        /** The characters no path may hold: the separator of Windows, and NUL. */
+        /** The characters that no path may have, which are the separator of Windows and NUL. */
         const val FORBIDDEN = "\\\u0000"
 
-        /** The segments of a path that is not normalized: an empty one (`a//b`), `.` and `..`. */
+        /** The segments that a normalized path does not have, which are an empty segment (`a//b`), `.` and `..`. */
         val NOT_SEGMENTS = setOf("", ".", "..")
 
         fun isRelative(path: String): Boolean =
@@ -105,15 +122,17 @@ data class GeneratedFile(
 }
 
 /**
- * The result of one run: the files, sorted by path, what the passes contributed, and every finding of the checks
- * and passes. A rejected run has no files (C5.5).
+ * The result of one run.
+ *
+ * It has the files sorted by path, the contributions of the passes, and every finding of the checks and passes. A
+ * rejected run has no files (C5.5).
  */
 data class PipelineResult(
     val files: List<GeneratedFile>,
     val contributions: Contributions,
-    /** The warnings of validation. */
+    /** The warnings of the validation. */
     val warnings: List<Diagnostic>,
-    /** What the checks and then the passes reported, in order. */
+    /** The findings of the checks and then of the passes, in the order in which they were reported. */
     val diagnostics: List<GenerationDiagnostic>,
 ) {
     /** Whether a check or a pass rejected the contract. */
@@ -126,10 +145,14 @@ data class PipelineResult(
 }
 
 /**
- * The frontend, the checks, the passes and the emitters: contract → [ContractIr] → checks → passes → emitters →
- * files. Every check runs; when one reported an error, the contract is rejected with all their errors and nothing
- * else runs. Otherwise, the passes run in the order given, then the emitters; a pass that reports an error stops
- * the run as well. A run with the same contract always gives the same files in the same order.
+ * Turns a contract into files with [checks], passes and emitters.
+ *
+ * The frontend reads the contract into a [ContractIr]. Every check runs on it. When a check reports an error, the
+ * contract is rejected with the errors of all checks, and nothing else runs.
+ *
+ * Otherwise the passes run in the given order, and then the emitters. A pass that reports an error also stops the run.
+ *
+ * A run with the same contract always gives the same files in the same order.
  */
 class Pipeline(
     val checks: List<Check> = emptyList(),
@@ -142,7 +165,7 @@ class Pipeline(
         requireUnique("emitters", emitters.map { it.name })
     }
 
-    /** The capabilities of every pass, sorted. */
+    /** The capabilities of every pass, in sorted order. */
     val capabilities: Set<String>
         get() = passes.flatMap { it.capabilities }.toSortedSet()
 
@@ -170,7 +193,11 @@ class Pipeline(
         return PipelineResult(files, store, ir.warnings, store.diagnostics)
     }
 
-    /** The files of every emitter, sorted by path; two emitters may not write the same path. */
+    /**
+     * Returns the files of every emitter, sorted by path.
+     *
+     * Two emitters may not write the same path.
+     */
     private fun emit(
         ir: ContractIr,
         contributions: Contributions,
@@ -190,13 +217,10 @@ class Pipeline(
 
     companion object {
         /**
-         * Fabrio's checks, passes and emitters, each given the [options] it needs. Each slice adds the checks and
-         * passes of its profile and the emitters of its files (see docs/architecture.md); slice 0 has none yet.
+         * Fails on the first of [names] that occurs twice.
+         *
+         * [kind] says what the names belong to, such as `passes`, because those are told apart by name.
          */
-        @Suppress("UNUSED_PARAMETER")
-        fun fabrio(options: FabrioOptions): Pipeline = Pipeline()
-
-        /** Fails on the first name of [names] that occurs twice: the [kind] (`passes`, ...) are told apart by name. */
         private fun requireUnique(
             kind: String,
             names: List<String>,

@@ -2,6 +2,9 @@
 
 [![](https://img.shields.io/badge/Buijs-Software-blue)](https://buijs.dev/)
 [![GitHub](https://img.shields.io/github/license/buijs-dev/fabrio-jvm?color=black)](https://github.com/buijs-dev/fabrio-jvm/blob/main/LICENSE)
+[![codecov](https://codecov.io/gh/buijs-dev/fabrio-jvm/branch/develop/graph/badge.svg)](https://codecov.io/gh/buijs-dev/fabrio-jvm)
+[![CodeScene Average Code Health](https://codescene.io/projects/89502/status-badges/average-code-health)](https://codescene.io/projects/89502)
+[![CodeScene System Mastery](https://codescene.io/projects/89502/status-badges/system-mastery)](https://codescene.io/projects/89502)
 
 Fabrio is the opinionated framework on [Rialto](https://github.com/buijs-dev/rialto-spec): libraries
 and code generation for Kotlin services on Quarkus and PostgreSQL. Fabrio JVM is its reference
@@ -15,14 +18,16 @@ The documentation is the site [fabrio.buijs.dev](https://fabrio.buijs.dev), buil
 
 Fabrio JVM is built in slices on the way to 1.0.0. The generator reads the contract into an IR,
 a pass per profile adds its meaning, and emitters write the files; see
-[docs/architecture.md](docs/architecture.md). Every file the pipeline produces is byte for byte
-equal to the reference output, for the example applications and the test contracts of rialto-spec;
-each slice reproduces more of it, one profile at a time.
+[docs/architecture.md](docs/architecture.md). The errors that Fabrio can give are in
+[docs/diagnostics.md](docs/diagnostics.md). Every file the pipeline produces for the example
+applications and the test contracts of rialto-spec is byte for byte equal to the reference output;
+each slice reproduces more of it, one profile at a time. The 15 test contracts that the reference
+rejects are the exception: the files of one are not compared until Fabrio rejects it too.
 
 | # | Slice | fabrio-jvm | Status |
 |---|---|---|---|
-| 0 | Foundation | the build, `ContractIr`, passes, contributions, emitters, the pipeline and the safety net | in review |
-| 1 | Domain and mapping | types, value objects, unions, mappers | planned |
+| 0 | Foundation | the build, `ContractIr`, passes, contributions, emitters, the pipeline and the safety net | done |
+| 1 | Domain and mapping | types, value objects, unions, mappers | in review |
 | 2 | REST and errors | wire models, resources, problem details | planned |
 | 3 | Persistence | statements, row mapping, migration checks | planned |
 | 4 | Query | filter, sort, pagination, count | planned |
@@ -33,14 +38,15 @@ each slice reproduces more of it, one profile at a time.
 | 9 | Versions and compatibility | several API versions | planned |
 | 10 | Ecosystem | the generator protocol, claims | planned |
 
-The runtime modules (`fabrio-foundation`, `fabrio-http`, the persistence, Quarkus and event
-modules) and the Gradle plugin `dev.buijs.fabrio` come with the slice that needs them.
+The other runtime modules (`fabrio-http`, the persistence, Quarkus and event modules) and the Gradle plugin
+`dev.buijs.fabrio` come with the slice that needs them.
 
 ## Modules
 
 | Module | Contents |
 |---|---|
 | `fabrio-codegen` | The generator: `ContractIr` from a Rialto contract, the passes per profile and the emitters |
+| `fabrio-foundation` | What generated code needs at runtime and that belongs to no framework: the validation of the constraints in the domain classes |
 | `fabrio-bom` | Module versions as a platform |
 
 Snapshots are on Repsy: `https://repo.repsy.io/mvn/buijs-dev/maven`.
@@ -74,6 +80,5 @@ The workflows in [`.github/workflows`](.github/workflows) call
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | pull requests, pushes to `main` and `develop` | `build` and `kotlinStyleCheck`, and the site build |
-| `publish-snapshot.yml` | push to `develop` | the `-SNAPSHOT` version to Repsy |
+| `ci.yml` | pull requests, pushes to `main` and `develop` | `build` and `kotlinStyleCheck`, the site build and the coverage; on `develop`, when all of that passed, the `-SNAPSHOT` version to Repsy |
 | `pages.yml` | push to `develop` | the site to GitHub Pages |

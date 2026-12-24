@@ -1,0 +1,100 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "members",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Shelf": {
+        "type": "object",
+        "required": [
+          "list",
+          "set",
+          "map",
+          "maybe",
+          "named",
+          "rest",
+          "tags"
+        ],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "s",
+                "l"
+              ]
+            }
+          },
+          "set": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "s",
+                "l"
+              ]
+            }
+          },
+          "map": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "s",
+                "l"
+              ]
+            }
+          },
+          "maybe": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "s",
+                "l",
+                null
+              ]
+            }
+          },
+          "named": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Size"
+            }
+          },
+          "rest": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "s",
+                "l",
+                "x-l"
+              ]
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Size": {
+        "type": "string",
+        "enum": [
+          "s",
+          "l"
+        ]
+      }
+    }
+  }
+}

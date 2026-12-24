@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "unions",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Shape": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Dot"
+          },
+          {
+            "$ref": "#/components/schemas/Box"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "dot": "#/components/schemas/Dot",
+            "box": "#/components/schemas/Box"
+          }
+        }
+      },
+      "Dot": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
+      "Box": {
+        "type": "object",
+        "required": [
+          "kind",
+          "size"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "Holder": {
+        "type": "object",
+        "required": [
+          "shape"
+        ],
+        "properties": {
+          "shape": {
+            "$ref": "#/components/schemas/Shape"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,2 +1,1 @@
-failed
-RIALTO-G006 Union Payment has no authored Kotlin type
+generated 11 files

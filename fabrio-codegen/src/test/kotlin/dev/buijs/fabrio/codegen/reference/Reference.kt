@@ -29,18 +29,20 @@ import kotlin.io.path.readLines
 import kotlin.io.path.reader
 
 /**
- * The reference output of the safety net, under `src/test/resources/reference`: per case, the
- * target files that the pipeline must reproduce byte for byte (see docs/architecture.md).
+ * Reads the reference output under `src/test/resources/reference`.
  *
- * - `cases/<case>.properties`: the `contract` of the case, and its generator options;
- * - `inputs/`: the contracts and every document they refer to;
- * - `expected/<case>/output/`: the target files, and `outcome.txt`: whether the case has output, and
- *   for a rejected case the errors it is rejected with, one per line;
- * - `coverage.properties`: per case, how many reference files the pipeline must produce at least, or for a
- *   rejected case `rejected` once the pipeline must reject it.
+ * The reference has the files that the pipeline must generate byte for byte for each case. See `docs/internals/testing.md`.
+ *
+ * It has these parts:
+ * - `cases/<case>.properties` has the `contract` of the case and its generator options.
+ * - `inputs/` has the contracts and every document that they refer to.
+ * - `expected/<case>/output/` has the target files.
+ * - `outcome.txt` says whether the case has output. For a rejected case it has the errors, one per line.
+ * - `coverage.properties` has the smallest number of reference files that the pipeline must generate for each case. It
+ *   has `rejected` once the pipeline must reject the case.
  */
 object Reference {
-    /** The reference directory, as the test runtime sees it. */
+    /** The reference directory in the class path of the tests. */
     val root: Path =
         Paths
             .get(
@@ -49,17 +51,17 @@ object Reference {
                 ) { "No reference on the classpath" }.toURI(),
             ).parent
 
-    /** One case: a contract, the options of its generation and its target files. */
+    /** One case, with a contract, the options of its generation and its target files. */
     class Case(
         val name: String,
         val contract: Path,
-        /** The `option.*` of the case, with the authored `sources` relative to the reference. */
+        /** The options of the case from its `option.*` keys, with the authored `sources` relative to the reference. */
         val options: FabrioOptions,
-        /** The reference files by their path relative to the output root. */
+        /** The reference files, by their path relative to the output root. */
         val expected: Map<String, Path>,
-        /** The first line of `outcome.txt`: `generated <n> files` or `failed`. */
+        /** The first line of `outcome.txt`, which is `generated <n> files` or `failed`. */
         val outcome: String,
-        /** For a `failed` case, the errors it is rejected with, as `<id> <message>`. */
+        /** The errors of a `failed` case, in the form `<id> <message>`. */
         val rejection: List<String>,
     ) {
         val rejected: Boolean
@@ -96,7 +98,7 @@ object Reference {
             }
     }
 
-    /** The files under [output], by their path relative to it, sorted. */
+    /** Returns the files under [output] by their relative path, in sorted order. */
     private fun files(output: Path): Map<String, Path> =
         Files.walk(output).use { paths ->
             paths
@@ -106,13 +108,13 @@ object Reference {
                 .toSortedMap()
         }
 
-    /** How the files of a run compare with the reference of a case. */
+    /** The result of comparing the files of a run with the reference of a case. */
     class Comparison(
-        /** Files that are byte for byte those of the reference. */
+        /** The files that are byte for byte equal to those of the reference. */
         val matching: List<String>,
-        /** Files with a path the reference has, and other content. */
+        /** The files with a path that the reference has, but with other content. */
         val different: List<String>,
-        /** Files the reference does not have. */
+        /** The files that the reference does not have. */
         val unexpected: List<String>,
     )
 
@@ -133,18 +135,22 @@ object Reference {
         )
     }
 
-    /** The ratchet as written: per case, a number of files or `rejected`. */
+    /** The content of `coverage.properties`, which is a number of files or `rejected` for each case. */
     private val ratchet: Map<String, String> by lazy {
         val properties = Properties().apply { root.resolve("coverage.properties").reader().use(::load) }
         properties.stringPropertyNames().associateWith { properties.getProperty(it).trim() }
     }
 
-    /** Per case, the number of reference files the pipeline must produce at least (the ratchet); 0 for a rejection. */
+    /**
+     * The smallest number of reference files that the pipeline must generate for each case.
+     *
+     * The number is 0 for a case that must be rejected.
+     */
     val coverage: Map<String, Int> by lazy {
         ratchet.mapValues { (_, value) -> if (value == REJECTED) 0 else value.toInt() }
     }
 
-    /** The rejected cases the pipeline must reject with their errors (the ratchet of the rejections). */
+    /** The cases that the pipeline must reject with the errors of the reference. */
     val rejecting: Set<String> by lazy { ratchet.filterValues { it == REJECTED }.keys }
 
     private const val REJECTED = "rejected"
