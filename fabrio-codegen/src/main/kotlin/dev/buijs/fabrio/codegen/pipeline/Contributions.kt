@@ -13,92 +13,98 @@
 
 package dev.buijs.fabrio.codegen.pipeline
 
-import dev.buijs.rialto.core.diagnostics.Location
-import dev.buijs.rialto.core.diagnostics.Severity
-import dev.buijs.rialto.core.document.LocatedDocument
+import dev.buijs.fabrio.codegen.api.GenerationDiagnostic
+import dev.buijs.rialto.core.diagnostics.api.Severity
+import dev.buijs.rialto.core.document.api.LocatedDocument
 import kotlin.reflect.KClass
 
 /**
- * The key of one contribution and the type of its value. Keys are compared by identity: declare
- * each once, as a constant next to the pass that writes it. Writing two different keys with the same name in
- * one run fails; reading with a key no pass wrote gives null, also when another key has its name.
+ * Identifies one contribution of a pass and says which type its value has.
+ *
+ * Two keys are only equal when they are the same object. Declare each key once as a constant, and use that constant to
+ * write and to read the value. For example:
  *
  * ```kotlin
  * val ENTITY_CLASSES = ContributionKey.of<Map<String, EntityClass>>("domain.entity-classes")
  * ```
+ *
+ * A name may belong to one key only. Writing a second key with the same name fails, and reading it does not return the
+ * value of the first key.
  */
-class ContributionKey<T : Any>(
-    /** A unique name, for messages: `<profile>.<what>`. */
+internal class ContributionKey<T : Any>(
+    /** The name of this key in messages, in the form `<profile>.<what>`. */
     val name: String,
     val type: KClass<T>,
 ) {
     override fun toString(): String = name
 
     companion object {
+        /** Creates a key with [name] for a value of type [T]. */
         inline fun <reified T : Any> of(name: String): ContributionKey<T> = ContributionKey(name, T::class)
     }
 }
 
-/**
- * A finding of generation, with an identifier of Fabrio's own (C5.11), apart from the standard codes of validation.
- * An [Severity.ERROR] rejects the contract: the run generates no files (C5.5).
- */
-data class GenerationDiagnostic(
-    val severity: Severity,
-    /** The stable identifier, such as `RIALTO-G006`. */
-    val id: String,
-    val message: String,
-    /** Where in the contract it is about: the file, also of a fragment, its line and column, and the JSON Pointer. */
-    val location: Location,
-    /** The check or pass that reported it. */
-    val reporter: String,
-) {
-    override fun toString(): String = "$id $message ($location)"
-}
-
-/** Whether one of these findings is an error, which rejects the contract. */
-fun Iterable<GenerationDiagnostic>.hasErrors(): Boolean = any { it.severity == Severity.ERROR }
-
-/** What the passes contributed, as emitters read it. */
-interface Contributions {
-    /** The value of [key], or null when no pass wrote it. */
+/** Gives read access to what the passes contributed so far. */
+internal interface Contributions {
+    /** Returns the value of [key], or `null` when no pass wrote it. */
     operator fun <T : Any> get(key: ContributionKey<T>): T?
 
-    /** The value of [key]; fails when no pass wrote it. */
+    /**
+     * Returns the value of [key].
+     *
+     * @throws IllegalStateException if no pass wrote [key]
+     */
     fun <T : Any> getValue(key: ContributionKey<T>): T = get(key) ?: error("No pass contributed '$key'")
 }
 
-/** Where a check or pass reports its findings. */
-interface Reporter {
+/** Receives the errors and warnings that a check or pass finds in the contract or the options of the build. */
+internal interface Reporter {
     /**
-     * Reports a finding about the element at [pointer] of the contract (`""` for the contract as a whole), located
-     * in the file where it was written. An error rejects the contract.
+     * Reports a finding about the element of the contract at the JSON Pointer [pointer].
+     *
+     * An example is `/types/Order`, and `""` stands for the whole contract. The finding gets the file and line of that
+     * element, also when the contract consists of several files.
+     *
+     * A finding about the options of the build has no place in the contract. Its [pointer] is `null`, and it gets no
+     * location.
+     *
+     * After a finding with [Severity.ERROR] the run generates no files. The [id] is a stable code, for example
+     * `RIALTO-G007`.
      */
     fun report(
         severity: Severity,
         id: String,
         message: String,
-        pointer: String = "",
+        pointer: String?,
     )
 }
 
 /**
- * What one pass writes to; it reads what the passes before it contributed. An error it reports stops the run:
- * no later pass and no emitter runs.
+ * Lets one pass write its contributions, read those of earlier passes, and report findings.
+ *
+ * After an error that the pass reports, no later pass and no emitter runs.
  */
-interface ContributionWriter :
+internal interface ContributionWriter :
     Contributions,
     Reporter {
 
-    /** Writes [key], once: no pass may put a key that is already written. */
+    /**
+     * Writes [value] for [key].
+     *
+     * @throws IllegalStateException if [key] already has a value, or if another key with the same name has one
+     */
     fun <T : Any> put(
         key: ContributionKey<T>,
         value: T,
     )
 
     /**
-     * Changes [key], which this pass or an earlier one wrote, or writes it from [initial]: for a
-     * value that several passes add to, such as the members of one generated class.
+     * Replaces the value of [key] with the result of [change].
+     *
+     * Several passes can build one value together this way, such as the members of one generated class. When [key] has
+     * no value yet, [change] gets the value that [initial] returns.
+     *
+     * @throws IllegalStateException if another key with the same name has a value
      */
     fun <T : Any> update(
         key: ContributionKey<T>,
@@ -107,40 +113,44 @@ interface ContributionWriter :
     )
 }
 
-/** The store of one pipeline run, on the contract [document] that its findings are located in. */
+/**
+ * Stores the contributions and findings of one run of the pipeline.
+ *
+ * The [document] is the parsed contract, which gives each finding its file and line.
+ */
 internal class ContributionStore(
     private val document: LocatedDocument,
 ) : Contributions {
     private val values = mutableMapOf<ContributionKey<*>, Any>()
 
-    /** Per key, the pass that wrote it first. */
+    /** The name of the pass that first wrote each key, for the message when another pass writes it again. */
     private val writers = mutableMapOf<ContributionKey<*>, String>()
 
-    /** Per name, its key: no two keys may share one. */
+    /** The keys that have a value by their name, to detect two keys with the same name. */
     private val keys = mutableMapOf<String, ContributionKey<*>>()
 
     private val reported = mutableListOf<GenerationDiagnostic>()
 
-    /** What the checks and then the passes reported, in order. */
+    /** The findings of the checks and then of the passes, in the order in which they were reported. */
     val diagnostics: List<GenerationDiagnostic>
         get() = reported.toList()
 
     override fun <T : Any> get(key: ContributionKey<T>): T? = values[key]?.let(key.type.javaObjectType::cast)
 
-    /** Where the check or pass [name] reports. */
+    /** Returns a reporter whose findings carry the [name] of a check or pass. */
     fun reporter(name: String): Reporter =
         object : Reporter {
             override fun report(
                 severity: Severity,
                 id: String,
                 message: String,
-                pointer: String,
+                pointer: String?,
             ) {
-                reported += GenerationDiagnostic(severity, id, message, document.locate(pointer), name)
+                reported += GenerationDiagnostic(severity, id, message, pointer?.let(document::locate), name)
             }
         }
 
-    /** The writer of the pass [pass]. */
+    /** Returns the writer for the pass with the name [pass]. */
     fun writer(pass: String): ContributionWriter =
         object : ContributionWriter, Contributions by this, Reporter by reporter(pass) {
             override fun <T : Any> put(
@@ -158,6 +168,11 @@ internal class ContributionStore(
             ) = set(key, change(get(key) ?: initial()), writers[key] ?: pass)
         }
 
+    /**
+     * Stores [value] for [key], and [writer] as the pass that first wrote it.
+     *
+     * @throws IllegalStateException if another key has the same name, or if [value] does not have the type of [key]
+     */
     private fun <T : Any> set(
         key: ContributionKey<T>,
         value: T,

@@ -12,8 +12,6 @@
 */
 package dev.buijs.fabrio.examples.shipment.domain
 
-import dev.buijs.fabrio.entity.core.spi.TypeConverter
-import dev.buijs.fabrio.examples.shipment.api.v1.model.StatusV1
 import jakarta.inject.Singleton
 
 /**
@@ -24,13 +22,8 @@ import jakarta.inject.Singleton
 @Singleton
 internal class ShipmentV1Mappings(
     private val customMapping: ShipmentV1CustomMapping,
-    private val trackingScanV1Mappings: TrackingScanV1Mappings,
-    private val statusToStatusV1Converter: TypeConverter<Status, StatusV1>,
 )
-    : dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.ShipmentV1Mapping, dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.TrackingScanV1Mapping by trackingScanV1Mappings {
-    override fun stateToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): dev.buijs.fabrio.examples.shipment.api.v1.model.StatusV1 =
-        dev.buijs.fabrio.mapping.requireMapped(statusToStatusV1Converter.convert(source.state), "Shipment.state")
-
+    : dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.ShipmentV1Mapping {
     override fun labelToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): kotlin.String =
         customMapping.labelToDto(source)
 

@@ -10,6 +10,7 @@ internal interface CreateShipmentV1Mapping {
 
     fun priorityToTarget(source: dev.buijs.fabrio.examples.shipment.api.v1.model.CreateShipmentV1): dev.buijs.fabrio.examples.shipment.domain.Priority
 }
+
 /** Maps this API model [dev.buijs.fabrio.examples.shipment.api.v1.model.CreateShipmentV1] to the domain class [dev.buijs.fabrio.examples.shipment.domain.CreateShipmentCommand]. */
 internal fun dev.buijs.fabrio.examples.shipment.api.v1.model.CreateShipmentV1.toCreateShipmentCommand(mapping: dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.CreateShipmentV1Mapping): dev.buijs.fabrio.examples.shipment.domain.CreateShipmentCommand =
     dev.buijs.fabrio.examples.shipment.domain.CreateShipmentCommand(

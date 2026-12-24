@@ -39,7 +39,10 @@ mappings:
   target: CreateMatch
   direction: toTarget
   properties:
-    playset: {from: {identity: playsetId, command: playset}}
+    playset: {source: {identity: playsetId, command: playset}}
+- source: api#/components/schemas/Score
+  target: Score
+  direction: toTarget
 operations:
   createMatch:
     rest: api#/paths/~1matches/post

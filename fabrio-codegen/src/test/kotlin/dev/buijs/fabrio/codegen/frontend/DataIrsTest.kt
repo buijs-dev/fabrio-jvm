@@ -17,10 +17,11 @@ import dev.buijs.fabrio.codegen.ir.DeclarationRef
 import dev.buijs.fabrio.codegen.ir.MappingSide
 import dev.buijs.fabrio.codegen.ir.TypeKind
 import dev.buijs.fabrio.codegen.ir.TypeRef
+import dev.buijs.rialto.core.model.api.MappingDirection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The storage and the mappings of the IR, built in `DataIrs.kt`. */
+/** Tests the storage and the mappings of the IR. */
 class DataIrsTest : FrontendFixture() {
     @Test
     fun `storage resolves its table and the table of every join and link, by each reference as written`() {
@@ -53,19 +54,19 @@ class DataIrsTest : FrontendFixture() {
         // then
         val item = ir.storage("Item")
         assertThat(item.type).isEqualTo(TypeRef.Named("Item", TypeKind.ENTITY))
-        assertThat(item.table.text).isEqualTo("db#item")
-        assertThat(item.table.source).isEqualTo("db")
-        assertThat(item.table.table.name).isEqualTo("item")
-        assertThat(item.table.column).isNull()
-        val tables = item.tables
-        assertThat(tables.keys).containsExactly("db#TAG", "db#tag", "db#ITEM", "db#item_tag")
-        assertThat(tables.getValue("db#TAG").table).isEqualTo(tables.getValue("db#tag").table)
-        assertThat(tables.getValue("db#ITEM").table).isEqualTo(item.table.table)
+        assertThat(item.mainTable.text).isEqualTo("db#item")
+        assertThat(item.mainTable.source).isEqualTo("db")
+        assertThat(item.mainTable.table.name).isEqualTo("item")
+        assertThat(item.mainTable.column).isNull()
+        val referencedTables = item.referencedTables
+        assertThat(referencedTables.keys).containsExactly("db#TAG", "db#tag", "db#ITEM", "db#item_tag")
+        assertThat(referencedTables.getValue("db#TAG").table).isEqualTo(referencedTables.getValue("db#tag").table)
+        assertThat(referencedTables.getValue("db#ITEM").table).isEqualTo(item.mainTable.table)
 
-        val linkTable = item.tables.getValue("db#item_tag").table
+        val linkTable = item.referencedTables.getValue("db#item_tag").table
         assertThat(linkTable.columns).containsKeys("item_id", "tag_id")
 
-        val tag = ir.storage("Tag").table
+        val tag = ir.storage("Tag").mainTable
         assertThat(tag.table.name).isEqualTo("tag")
         assertThat(tag.column?.name).isEqualTo("label")
     }
@@ -90,7 +91,7 @@ class DataIrsTest : FrontendFixture() {
         // then
         assertThat(inbound.source.text).isEqualTo("api#/components/schemas/Item")
         assertThat(inbound.target.text).isEqualTo("Item")
-        assertThat(inbound.direction).isEqualTo("both")
+        assertThat(inbound.direction).isEqualTo(MappingDirection.BOTH)
 
         val outboundTarget = outbound.target as MappingSide.Element
         assertThat(outbound.source).isEqualTo(MappingSide.Contract(DeclarationRef.ShapeOf("ItemView")))

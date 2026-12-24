@@ -3,9 +3,6 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.kotlin.plugin.jvm)
-    implementation(libs.kover.plugin)
-    implementation(libs.dokka.plugin)
-    implementation(libs.buijs.style.plugin)
-    implementation(libs.maven.publish.plugin)
+    // The Kotlin DSL of fabrio-api; the build applies the Kotlin plugin itself, through dev.buijs.conventions.
+    compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
 }

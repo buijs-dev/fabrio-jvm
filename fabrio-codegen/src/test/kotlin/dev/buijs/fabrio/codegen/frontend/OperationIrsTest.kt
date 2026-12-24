@@ -19,7 +19,7 @@ import dev.buijs.fabrio.codegen.ir.TypeRef
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The operations of the IR and their REST bindings, built in `OperationIrs.kt`. */
+/** Tests the operations of the IR and their REST bindings. */
 class OperationIrsTest : FrontendFixture() {
     @Test
     fun `operations resolve their REST binding, input, output and subject`() {

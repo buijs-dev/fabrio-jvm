@@ -25,7 +25,7 @@ import jakarta.inject.Singleton
 internal class ReplaceCarrierV2Mappings
     : dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.ReplaceCarrierV2Mapping {
     override fun nameToTarget(source: dev.buijs.fabrio.examples.shipment.api.v2.model.ReplaceCarrierV2): dev.buijs.fabrio.entity.core.api.PatchField<kotlin.String> =
-        PatchField.Value((source.name ?: throw dev.buijs.fabrio.http.problem.ValidationException(listOf(dev.buijs.fabrio.http.problem.FieldError("#/name", "required")))))
+        PatchField.Value((source.name ?: throw dev.buijs.fabrio.validation.api.ValidationException(listOf(dev.buijs.fabrio.validation.api.FieldError("name", "required")))))
 
     override fun contactEmailToTarget(source: dev.buijs.fabrio.examples.shipment.api.v2.model.ReplaceCarrierV2): dev.buijs.fabrio.entity.core.api.PatchField<kotlin.String?> =
         PatchField.Value(source.contactEmail.replaceValue())

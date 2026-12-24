@@ -1,0 +1,171 @@
+{
+  "types" : {
+    "RateZone" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.RateZone"
+    },
+    "RateSheetEntry" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.RateSheetEntry"
+    },
+    "RateSheet" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.RateSheet"
+    },
+    "ShipmentId" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentId"
+    },
+    "WarehouseId" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.WarehouseId"
+    },
+    "Address" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Address"
+    },
+    "ShipmentLine" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentLine"
+    },
+    "Status" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Status",
+      "enum" : "constants",
+      "members" : {
+        "draft" : "draft",
+        "approved" : "approved",
+        "rejected" : "rejected"
+      }
+    },
+    "Shipment" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Shipment"
+    },
+    "ShipmentApproved" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentApproved"
+    },
+    "ShipmentSummary" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentSummary"
+    },
+    "Priority" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Priority",
+      "enum" : "objects",
+      "members" : {
+        "standard" : "Standard",
+        "express" : "Express"
+      },
+      "other" : "Other"
+    },
+    "Recipient" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Recipient"
+    },
+    "PersonRecipient" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.PersonRecipient"
+    },
+    "CompanyRecipient" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CompanyRecipient"
+    },
+    "Warehouse" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Warehouse"
+    },
+    "Tag" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Tag"
+    },
+    "TrackingScan" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.TrackingScan"
+    },
+    "ShipmentPackage" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentPackage"
+    },
+    "CustomsDeclaration" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CustomsDeclaration"
+    },
+    "Carrier" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Carrier"
+    },
+    "CarrierRate" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CarrierRate"
+    },
+    "HandlingUnit" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.HandlingUnit"
+    },
+    "Pallet" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Pallet"
+    },
+    "Container" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.Container"
+    },
+    "ShipmentCity" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentCity"
+    },
+    "ShipmentCancelled" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentCancelled"
+    },
+    "WarehouseService" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.WarehouseService"
+    },
+    "DeliveryProof" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.DeliveryProof"
+    },
+    "SavedSearch" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.SavedSearch"
+    },
+    "RemarkTopic" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.RemarkTopic"
+    },
+    "ShipmentRemark" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ShipmentRemark"
+    },
+    "SearchPin" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.SearchPin"
+    },
+    "SearchAlert" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.SearchAlert"
+    }
+  },
+  "shapes" : {
+    "CreateRateSheet" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateRateSheet"
+    },
+    "ReplaceRateSheet" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ReplaceRateSheet"
+    },
+    "CreateRateSheetEntry" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateRateSheetEntry"
+    },
+    "CreateShipment" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateShipment"
+    },
+    "CreateShipmentLine" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateShipmentLine"
+    },
+    "PatchShipmentNote" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.PatchShipmentNote"
+    },
+    "CreateShipmentPackage" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateShipmentPackage"
+    },
+    "CreateCustomsDeclaration" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateCustomsDeclaration"
+    },
+    "DecideShipment" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.DecideShipment"
+    },
+    "ReplaceCarrier" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ReplaceCarrier"
+    },
+    "CountShipments" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CountShipments"
+    },
+    "PatchShipmentContents" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.PatchShipmentContents"
+    },
+    "ReconcileShipmentLine" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.ReconcileShipmentLine"
+    },
+    "UploadDeliveryProof" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.UploadDeliveryProof"
+    },
+    "DeliveryProofFile" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.DeliveryProofFile"
+    },
+    "CreateSavedSearch" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateSavedSearch"
+    },
+    "CreateSearchAlert" : {
+      "class" : "dev.buijs.fabrio.examples.shipment.domain.CreateSearchAlert"
+    }
+  }
+}

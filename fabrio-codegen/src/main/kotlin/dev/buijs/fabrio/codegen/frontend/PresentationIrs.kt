@@ -15,16 +15,16 @@ package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.PresentationIr
 import dev.buijs.fabrio.codegen.ir.ViewIr
-import dev.buijs.rialto.core.model.View
+import dev.buijs.rialto.core.model.api.View
 
-/** The views and the navigation of the contract. */
+/** Returns the views and the navigation of the contract. */
 internal fun ContractResolver.presentation(): PresentationIr =
     PresentationIr(
         views = contract.views.mapValues { (name, view) -> ViewIr(name, view, operationsOf(view)) },
         navigation = contract.navigation,
     )
 
-/** Every operation [view] names, without duplicates, in order. */
+/** Returns every operation that [view] names, in order and without duplicates. */
 private fun operationsOf(view: View): List<String> {
     val list = view.list
     val listActions = list?.actions ?: emptyMap()

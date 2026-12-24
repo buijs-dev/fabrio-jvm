@@ -1,20 +1,17 @@
 pluginManagement {
     includeBuild("build-logic")
     repositories {
-        gradlePluginPortal()
-        mavenCentral()
         mavenLocal()
         maven("https://repo.repsy.io/mvn/buijs-dev/maven")
+        gradlePluginPortal()
+        mavenCentral()
     }
 }
 
-dependencyResolutionManagement {
-    repositories {
-        mavenCentral()
-        mavenLocal()
-        maven("https://repo.repsy.io/mvn/buijs-dev/maven")
-    }
+plugins {
+    id("dev.buijs.conventions.settings") version "1.1.0"
 }
 
 include(":fabrio-codegen")
+include(":fabrio-foundation")
 include(":fabrio-bom")

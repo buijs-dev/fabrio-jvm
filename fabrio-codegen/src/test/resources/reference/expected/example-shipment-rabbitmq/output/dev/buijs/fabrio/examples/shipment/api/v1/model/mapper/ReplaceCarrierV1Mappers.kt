@@ -10,6 +10,7 @@ internal interface ReplaceCarrierV1Mapping {
 
     fun contactEmailToTarget(source: dev.buijs.fabrio.examples.shipment.api.v1.model.ReplaceCarrierV1): dev.buijs.fabrio.entity.core.api.PatchField<kotlin.String?>
 }
+
 /** Maps this API model [dev.buijs.fabrio.examples.shipment.api.v1.model.ReplaceCarrierV1] to the domain class [dev.buijs.fabrio.examples.shipment.domain.UpdateCarrier]. */
 internal fun dev.buijs.fabrio.examples.shipment.api.v1.model.ReplaceCarrierV1.toUpdateCarrier(mapping: dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.ReplaceCarrierV1Mapping): dev.buijs.fabrio.examples.shipment.domain.UpdateCarrier =
     dev.buijs.fabrio.examples.shipment.domain.UpdateCarrier(

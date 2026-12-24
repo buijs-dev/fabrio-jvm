@@ -38,7 +38,11 @@ errors:
   codes:
     tooHeavy: {category: validation, title: Parcel too heavy, status: 422}
 mappings:
-  - {source: api#/components/schemas/Parcel, target: Parcel, direction: both}
+  - source: api#/components/schemas/Parcel
+    target: Parcel
+    direction: both
+    properties:
+      size: {members: {small: small, large: large}}
   - {source: api#/components/schemas/Label, target: Label, direction: both}
 operations:
   registerParcel:

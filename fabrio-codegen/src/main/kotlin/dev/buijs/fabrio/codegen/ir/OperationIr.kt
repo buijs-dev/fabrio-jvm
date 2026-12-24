@@ -13,37 +13,83 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.core.model.Operation
+import dev.buijs.rialto.core.model.api.Operation
 
 /**
- * The OpenAPI operation an operation is bound to (R1.1): one per API source that declares it. The
- * reference `<source>#/paths/<path>/<method>` is resolved to the operation object.
+ * The OpenAPI operation that an operation of the contract is bound to (R1.1).
+ *
+ * An operation has one binding for each API source that declares it. The [reference] `<source>#/paths/<path>/<method>`
+ * is resolved to the operation object.
  */
-data class RestBinding(
+internal data class RestBinding(
+    /** The resolved reference to the operation object in the API source. */
     val reference: DocumentRef,
+
     /** The path template, such as `/shipments/{shipmentId}`. */
     val path: String,
+
     /** The HTTP method in lowercase, such as `get`. */
     val method: String,
 ) {
-    /** The API source of the binding. */
+    /** The name of the API source of the binding. */
     val source: String
         get() = reference.source
 }
 
-/** An operation of `operations`: the declaration, and what it refers to resolved. */
-data class OperationIr(
+/**
+ * One thing that a client can ask of the service, with everything that it refers to resolved.
+ *
+ * For example, this operation creates a customer:
+ * ```yaml
+ * operations:
+ *   createCustomer:
+ *     rest: api#/paths/~1customers/post
+ *     input: CreateCustomer
+ *     output: Customer
+ * ```
+ *
+ * Here [rest] has one [RestBinding], with the path `/customers` and the method `post`. The [input] is the shape
+ * `CreateCustomer` and the [output] is the type `Customer`. The [subject] is `null`, because the contract does not name
+ * one.
+ */
+internal data class OperationIr(
+    /** The name of the operation in the section `operations`. */
     val name: String,
+
+    /** The operation as the contract declares it, including the parts that are not resolved here. */
     val declaration: Operation,
-    /** The OpenAPI operations, in the order written; empty for a local operation. */
+
+    /**
+     * The OpenAPI operations that this operation is bound to, in the order of the contract.
+     *
+     * The list is empty for a local operation, which is an operation without `rest`.
+     */
     val rest: List<RestBinding>,
+
+    /** The type or shape of the request, or `null` when the contract declares no `input`. */
     val input: DeclarationRef?,
-    /** The type or shape of the response; for `output: list<T>`, that of each element. */
+
+    /**
+     * The type or shape of the response, or `null` when the contract declares no `output`.
+     *
+     * For `output: list<Customer>` this is `Customer`, and [outputList] is true.
+     */
     val output: DeclarationRef?,
-    /** The entity the operation addresses (R1.7), from `subject` or its transition. */
+
+    /**
+     * The entity that the contract names as the one that the operation addresses (R1.7).
+     *
+     * The entity comes from the first of these that the contract declares:
+     * 1. The `subject` of the operation, such as `subject: Customer`.
+     * 2. The `transition` of the operation. For example, `transition: Order.approve` gives `Order`. When the request
+     *    selects one of several transitions, the first one gives the entity.
+     *
+     * A `null` only means that the contract declares neither. The operation can still address an entity, because the
+     * entity is not derived from [input], [output] or a `link`.
+     */
     val subject: TypeRef.Named?,
 ) {
-    /** Whether the response is a bare, unpaged array of [output] (R2.7). */
+    /** Whether the response is an array of [output] without paging (R2.7). */
     val outputList: Boolean
         get() = declaration.outputList
 }

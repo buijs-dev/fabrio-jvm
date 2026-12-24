@@ -1,10 +1,9 @@
+// The build logic of this repository only: the plugins that are specific to Fabrio. General conventions come from
+// dev.buijs.conventions.
+rootProject.name = "build-logic"
+
 dependencyResolutionManagement {
     repositories {
         gradlePluginPortal()
-        mavenCentral()
-        mavenLocal()
-        maven("https://repo.repsy.io/mvn/buijs-dev/maven")
     }
-
-    versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }
 }

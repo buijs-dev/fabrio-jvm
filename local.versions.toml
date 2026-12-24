@@ -1,0 +1,14 @@
+# The versions that are Fabrio's own, registered by Gradle as `local`. Shared libraries and build tooling are in the
+# catalog `libs`, which dev.buijs.conventions.settings registers. Fabrio's own modules are project dependencies and need
+# no entry here; consumers get their versions from the fabrio-bom. Each slice adds what its modules need.
+[versions]
+jakarta-inject = "2.0.1"
+jakarta-validation = "3.1.1"
+rialto = "1.0.0-SNAPSHOT"
+
+[libraries]
+jakarta-inject = { group = "jakarta.inject", name = "jakarta.inject-api", version.ref = "jakarta-inject" }
+jakarta-validation = { group = "jakarta.validation", name = "jakarta.validation-api", version.ref = "jakarta-validation" }
+
+# Rialto: the contract model, loading and validation (packages dev.buijs.rialto.core.*)
+rialto-core = { group = "dev.buijs.rialto", name = "rialto-core", version.ref = "rialto" }

@@ -17,17 +17,17 @@ import dev.buijs.fabrio.codegen.ir.EventIr
 import dev.buijs.fabrio.codegen.ir.StreamIr
 import dev.buijs.fabrio.codegen.ir.SubscriptionIr
 
-/** Every event of the contract, by name. */
+/** Returns every event of the contract, by name. */
 internal fun ContractResolver.events(): Map<String, EventIr> =
     contract.events.mapValues { (name, event) ->
         EventIr(name, event, declaration(event.data), document(event.channel))
     }
 
-/** Every stream of the contract, by name. */
+/** Returns every stream of the contract, by name. */
 internal fun ContractResolver.streams(): Map<String, StreamIr> =
     contract.streams.mapValues { (name, stream) -> StreamIr(name, stream, document(stream.channel)) }
 
-/** Every subscription of the contract, by name. */
+/** Returns every subscription of the contract, by name. */
 internal fun ContractResolver.subscriptions(): Map<String, SubscriptionIr> =
     contract.subscriptions.mapValues { (name, subscription) ->
         SubscriptionIr(name, subscription, document(subscription.delivery.deadLetter))

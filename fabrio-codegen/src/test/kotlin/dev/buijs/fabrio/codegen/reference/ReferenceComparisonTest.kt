@@ -13,16 +13,17 @@
 
 package dev.buijs.fabrio.codegen.reference
 
+import dev.buijs.fabrio.codegen.api.GeneratedFile
+import dev.buijs.fabrio.codegen.frontend.validContract
 import dev.buijs.fabrio.codegen.ir.ContractIr
 import dev.buijs.fabrio.codegen.pipeline.Contributions
 import dev.buijs.fabrio.codegen.pipeline.Emitter
-import dev.buijs.fabrio.codegen.pipeline.GeneratedFile
 import dev.buijs.fabrio.codegen.pipeline.Pipeline
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import kotlin.io.path.readText
 
-/** The safety net itself: it tells a matching file from a different and an unexpected one. */
+/** Tests that the comparison with the reference tells a matching file from a different or unexpected file. */
 class ReferenceComparisonTest {
     private val case = Reference.cases.single { it.name == "example-shipment-identify-type" }
 
@@ -44,7 +45,7 @@ class ReferenceComparisonTest {
                 )
             }
 
-        val files = Pipeline(emitters = listOf(emitter)).run(case.contract).files
+        val files = Pipeline(emitters = listOf(emitter)).run(validContract(case.contract)).files
 
         // when
         val comparison = Reference.compare(case, files)

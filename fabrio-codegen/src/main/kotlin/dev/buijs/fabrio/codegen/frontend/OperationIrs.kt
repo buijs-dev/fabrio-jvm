@@ -15,13 +15,24 @@ package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.OperationIr
 import dev.buijs.fabrio.codegen.ir.RestBinding
-import dev.buijs.rialto.core.model.Operation
-import dev.buijs.rialto.core.sources.RestOperation
+import dev.buijs.rialto.core.model.api.Operation
+import dev.buijs.rialto.core.sources.api.OpenApiOperation
 
-/** Every operation of the contract, by name. */
+/**
+ * Returns every operation of the contract with its references resolved, by the name of the operation.
+ *
+ * An operation is one thing that a client can ask of the service, such as creating a customer. [OperationIr] describes
+ * what each resolved part means.
+ */
 internal fun ContractResolver.operations(): Map<String, OperationIr> =
     contract.operations.mapValues { (name, operation) -> operation(name, operation) }
 
+/**
+ * Resolves the names that [operation] uses to the declarations and API operations that they refer to.
+ *
+ * The `subject` that the contract declares goes before the entity of the `transition`. A contract in which the two name
+ * different entities is not rejected here, because the resolver only looks up what validation accepted.
+ */
 private fun ContractResolver.operation(
     name: String,
     operation: Operation,
@@ -44,10 +55,18 @@ private fun ContractResolver.operation(
     )
 }
 
-/** `<source>#/paths/<path>/<method>`: the operation object, its path template and its method. */
+/**
+ * Returns the operation object, path template and method of a [reference] `<source>#/paths/<path>/<method>`.
+ *
+ * A `/` in the path is written as `~1` in the reference, and a `~` as `~0`. For example, `api#/paths/~1customers/get`
+ * gives the path `/customers` and the method `get`.
+ *
+ * @throws IllegalStateException when [reference] does not refer to an OpenAPI operation
+ */
 private fun ContractResolver.restBinding(reference: String): RestBinding {
     val operation =
-        RestOperation.of(reference)
-            ?: unresolved("'$reference' is not an OpenAPI operation")
+        OpenApiOperation.of(reference)
+            ?: throw unresolved("'$reference' is not an OpenAPI operation")
+
     return RestBinding(document(reference), operation.path, operation.method)
 }

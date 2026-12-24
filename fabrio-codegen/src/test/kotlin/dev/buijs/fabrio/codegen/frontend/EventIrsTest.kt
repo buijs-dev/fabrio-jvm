@@ -19,7 +19,7 @@ import dev.buijs.fabrio.codegen.ir.TypeRef
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The events, the streams and the subscriptions of the IR, built in `EventIrs.kt`. */
+/** Tests the events, the streams and the subscriptions of the IR. */
 class EventIrsTest : FrontendFixture() {
     @Test
     fun `events, streams and subscriptions resolve their data and their channels`() {

@@ -7,7 +7,6 @@ import dev.buijs.fabrio.examples.shipment.domain.CarrierDeleteAccess
 import dev.buijs.fabrio.examples.shipment.domain.CarrierEntityModel
 import dev.buijs.fabrio.examples.shipment.domain.CarrierReadAccess
 import dev.buijs.fabrio.examples.shipment.domain.CarrierUpdateAccess
-import dev.buijs.fabrio.examples.shipment.domain.CarrierV2Mappings
 import dev.buijs.fabrio.examples.shipment.domain.CarriersV2Delegate
 import dev.buijs.fabrio.examples.shipment.domain.UpdateCarrier
 import dev.buijs.fabrio.search.core.api.SearchRequest
@@ -27,7 +26,6 @@ internal class CarrierHandlers(
     private val read: CarrierReadAccess,
     private val update: CarrierUpdateAccess,
     private val delete: CarrierDeleteAccess,
-    private val mappings: CarrierV2Mappings,
 ) : CarriersV2Delegate {
     override suspend fun replaceCarrier(carrierId: UUID, updateCarrier: UpdateCarrier): Carrier =
         update.update(carrierId, updateCarrier, null)
@@ -56,7 +54,7 @@ internal class CarrierHandlers(
     override suspend fun listCarriers(search: SearchRequest): CarrierPageV2 {
         val page = read.listCarriers(search)
         return CarrierPageV2(
-            items = page.items.map { it.toCarrierV2(mappings) },
+            items = page.items.map { it.toCarrierV2() },
             more = page.more,
             total = Math.toIntExact(checkNotNull(page.total)),
         )

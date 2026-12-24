@@ -8,10 +8,11 @@ internal interface PatchShipmentContentsV1Mapping {
 
     fun tagsToTarget(source: dev.buijs.fabrio.examples.shipment.api.v1.model.PatchShipmentContentsV1): dev.buijs.fabrio.entity.core.api.PatchField<kotlin.collections.List<java.util.UUID>>
 }
+
 /** Maps this API model [dev.buijs.fabrio.examples.shipment.api.v1.model.PatchShipmentContentsV1] to the domain class [dev.buijs.fabrio.examples.shipment.domain.UpdateShipment]. */
 internal fun dev.buijs.fabrio.examples.shipment.api.v1.model.PatchShipmentContentsV1.toUpdateShipment(mapping: dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.PatchShipmentContentsV1Mapping): dev.buijs.fabrio.examples.shipment.domain.UpdateShipment =
     dev.buijs.fabrio.examples.shipment.domain.UpdateShipment(
-        lines = if (this.lines.isPresent) dev.buijs.fabrio.entity.core.api.PatchField.Value(this.lines.get()?.let { it.map { it.toUpdateShipmentLine() } }) else dev.buijs.fabrio.entity.core.api.PatchField.Unset,
-        packages = if (this.packages.isPresent) dev.buijs.fabrio.entity.core.api.PatchField.Value(this.packages.get()?.let { it.map { it.toCreateShipmentPackageCommand() } }) else dev.buijs.fabrio.entity.core.api.PatchField.Unset,
+        lines = if (this.lines.isPresent) dev.buijs.fabrio.entity.core.api.PatchField.Value(dev.buijs.fabrio.mapping.requireMapped(this.lines.get(), "PatchShipmentContents.lines (mapping PatchShipmentContents -> UpdateShipment, toTarget)").map { it.toUpdateShipmentLine() }) else dev.buijs.fabrio.entity.core.api.PatchField.Unset,
+        packages = if (this.packages.isPresent) dev.buijs.fabrio.entity.core.api.PatchField.Value(dev.buijs.fabrio.mapping.requireMapped(this.packages.get(), "PatchShipmentContents.packages (mapping PatchShipmentContents -> UpdateShipment, toTarget)").map { it.toCreateShipmentPackageCommand() }) else dev.buijs.fabrio.entity.core.api.PatchField.Unset,
         tags = mapping.tagsToTarget(this),
     )

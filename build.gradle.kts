@@ -1,5 +1,5 @@
 plugins {
-    id("fabrio.coverage")
+    id("dev.buijs.conventions.coverage")
 }
 
 // One coverage report over every module.
