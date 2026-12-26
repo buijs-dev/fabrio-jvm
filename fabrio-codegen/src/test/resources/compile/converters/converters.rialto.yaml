@@ -1,0 +1,49 @@
+# External converters by their null and scope policy (M3.9): the compile test compiles the mappers against
+# converters of exactly the shape each policy calls (Converters.kt).
+rialto: "1.0.0"
+info: {name: converters, version: 1.0.0}
+sources:
+  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}
+types:
+  Stamp:
+    kind: value
+    properties:
+      skipped: {type: instant, nullable: true}
+      required: {type: instant}
+      passed: {type: instant, nullable: true}
+      all: {type: 'list<instant>'}
+      unique: {type: 'set<instant>'}
+      each: {type: 'list<instant>'}
+  Note:
+    kind: entity
+    identity: [id]
+    properties:
+      id: {type: uuid}
+      at: {type: instant}
+      seen: {type: instant, nullable: true}
+shapes:
+  PatchNote:
+    source: Note
+    command: update
+    strategy: merge-patch
+    properties:
+      at: {role: caller}
+      seen: {role: caller}
+mappings:
+  - source: api#/components/schemas/Stamp
+    target: Stamp
+    direction: both
+    properties:
+      skipped: {converter: {toTarget: q.Parse, toSource: q.Format}}
+      required: {converter: {toTarget: q.Parse, toSource: q.Format}}
+      passed: {converter: {toTarget: q.ParseOrNull, toSource: q.FormatOrNull, nulls: pass}}
+      all: {converter: {toTarget: q.ParseAll, toSource: q.FormatAll, scope: whole}}
+      unique: {converter: {toTarget: q.ParseSet, toSource: q.FormatSet, scope: whole}}
+      each: {converter: {toTarget: q.Parse, toSource: q.Format}}
+  # A patch with plain properties: a converter that can give null, toward a required and a nullable field.
+  - source: api#/components/schemas/PatchNote
+    target: PatchNote
+    direction: toTarget
+    properties:
+      at: {converter: {toTarget: q.ParseLenient}}
+      seen: {converter: {toTarget: q.ParseLenient}}

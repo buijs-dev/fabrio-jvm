@@ -3,16 +3,11 @@
 
 package dev.buijs.fabrio.examples.shipment.api.v2.model.mapper
 
-/** The fields of [dev.buijs.fabrio.examples.shipment.api.v2.model.TrackingScanV2] the application maps itself (`customMappings`). */
-internal interface TrackingScanV2Mapping {
-
-    fun scannedAtToDto(source: dev.buijs.fabrio.examples.shipment.domain.TrackingScan): java.time.OffsetDateTime
-}
 /** Maps this [dev.buijs.fabrio.examples.shipment.domain.TrackingScan] to the API model [dev.buijs.fabrio.examples.shipment.api.v2.model.TrackingScanV2]. */
-internal fun dev.buijs.fabrio.examples.shipment.domain.TrackingScan.toTrackingScanV2(mapping: dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.TrackingScanV2Mapping): dev.buijs.fabrio.examples.shipment.api.v2.model.TrackingScanV2 {
+internal fun dev.buijs.fabrio.examples.shipment.domain.TrackingScan.toTrackingScanV2(): dev.buijs.fabrio.examples.shipment.api.v2.model.TrackingScanV2 {
     val source = this
     return dev.buijs.fabrio.examples.shipment.api.v2.model.TrackingScanV2(
         id = source.id,
-        scannedAt = mapping.scannedAtToDto(source),
+        scannedAt = dev.buijs.fabrio.mapping.Converters.instantToOffsetDateTime(source.scannedAt),
     )
 }

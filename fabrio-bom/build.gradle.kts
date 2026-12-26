@@ -12,5 +12,6 @@ mavenPublishing { configure(JavaPlatform()) }
 dependencies {
     constraints {
         api(project(":fabrio-codegen"))
+        api(project(":fabrio-foundation"))
     }
 }

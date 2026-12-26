@@ -15,7 +15,7 @@ package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.AuthIr
 
-/** The auth of the contract with the security scheme of every scope and API key, or none. */
+/** Returns the auth of the contract with the security scheme of every scope and API key, or `null` without auth. */
 internal fun ContractResolver.auth(): AuthIr? =
     contract.auth?.let { auth ->
         AuthIr(

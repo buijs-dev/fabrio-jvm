@@ -113,7 +113,8 @@ data class ShipmentV2(
     val handlingUnit: Presence<HandlingUnitV2?>,
     @param:JsonProperty("serviceCodes")
     @get:JsonProperty("serviceCodes")
-    val serviceCodes: Presence<List<String>?>,
+    @field:NotNull
+    val serviceCodes: List<String>? = null,
     @param:JsonProperty("deliveryNote")
     @get:JsonProperty("deliveryNote")
     @field:Size(max = 280)
@@ -181,7 +182,7 @@ data class ShipmentV2(
     fun handlingUnit(handlingUnit: HandlingUnitV2?): ShipmentV2 = copy(handlingUnit = Presence.of(handlingUnit))
 
     /** A copy with [serviceCodes] set to [serviceCodes]. */
-    fun serviceCodes(serviceCodes: List<String>?): ShipmentV2 = copy(serviceCodes = Presence.of(serviceCodes))
+    fun serviceCodes(serviceCodes: List<String>?): ShipmentV2 = copy(serviceCodes = serviceCodes)
 
     /** A copy with [deliveryNote] set to [deliveryNote]. */
     fun deliveryNote(deliveryNote: String?): ShipmentV2 = copy(deliveryNote = Presence.of(deliveryNote))
@@ -223,11 +224,6 @@ data class ShipmentV2(
     @get:JsonIgnore
     @get:AssertTrue(message = "required property is absent")
     val isFabrioPresent18: Boolean get() = handlingUnit.isPresent
-
-    /** Whether the required `serviceCodes` property was supplied. */
-    @get:JsonIgnore
-    @get:AssertTrue(message = "required property is absent")
-    val isFabrioPresent19: Boolean get() = serviceCodes.isPresent
 
     /** Whether the required `deliveryNote` property was supplied. */
     @get:JsonIgnore

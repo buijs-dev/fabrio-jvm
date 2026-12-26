@@ -13,11 +13,11 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.core.model.Event
-import dev.buijs.rialto.core.model.Stream
-import dev.buijs.rialto.core.model.Subscription
+import dev.buijs.rialto.core.model.api.Event
+import dev.buijs.rialto.core.model.api.EventStream
+import dev.buijs.rialto.core.model.api.EventSubscription
 
-/** An event of `events` (A1), with its payload and AsyncAPI channel resolved. */
+/** An event of the section `events` (A1), with its payload and AsyncAPI channel resolved. */
 data class EventIr(
     val name: String,
     val declaration: Event,
@@ -25,25 +25,25 @@ data class EventIr(
     val channel: DocumentRef,
 )
 
-/** A stream of `streams` (A4), with its channel resolved. */
+/** A stream of the section `streams` (A4), with its channel resolved. */
 data class StreamIr(
     val name: String,
-    val declaration: Stream,
+    val declaration: EventStream,
     val channel: DocumentRef,
 ) {
-    /** The events it carries, by name. */
+    /** The names of the events that the stream carries. */
     val events: List<String>
         get() = declaration.events
 }
 
-/** A subscription of `subscriptions` (A3), with its dead-letter channel resolved. */
+/** A subscription of the section `subscriptions` (A3), with its dead-letter channel resolved. */
 data class SubscriptionIr(
     val name: String,
-    val declaration: Subscription,
-    /** The AsyncAPI channel of the messages that are not delivered. */
+    val declaration: EventSubscription,
+    /** The AsyncAPI channel for the messages that cannot be delivered. */
     val deadLetter: DocumentRef,
 ) {
-    /** The event it consumes, by name. */
+    /** The name of the event that the subscription consumes. */
     val event: String
         get() = declaration.event
 }

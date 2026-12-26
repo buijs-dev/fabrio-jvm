@@ -13,15 +13,15 @@
 
 package dev.buijs.fabrio.codegen.pipeline
 
-import dev.buijs.rialto.core.diagnostics.Location
-import dev.buijs.rialto.core.diagnostics.Severity
-import dev.buijs.rialto.core.document.LocatedDocument
+import dev.buijs.rialto.core.diagnostics.api.Location
+import dev.buijs.rialto.core.diagnostics.api.Severity
+import dev.buijs.rialto.core.document.api.LocatedDocument
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
-/** The store of one run, as the passes write it and the emitters read it. */
+/** Tests how the passes write the contributions of one run, and how the emitters read them. */
 class ContributionsTest {
     private val names = ContributionKey.of<List<String>>("test.names")
     private val count = ContributionKey.of<Int>("test.count")
@@ -163,7 +163,7 @@ class ContributionsTest {
         // when
         store.writer("test.a").report(Severity.WARNING, "TEST-1", "a warning", "/types/A")
         val afterWarning = store.diagnostics.hasErrors()
-        store.writer("test.b").report(Severity.ERROR, "TEST-2", "an error")
+        store.writer("test.b").report(Severity.ERROR, "TEST-2", "an error", "")
 
         // then
         val (warning, error) = store.diagnostics

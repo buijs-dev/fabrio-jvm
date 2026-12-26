@@ -152,7 +152,8 @@
             "format": "int32"
           },
           "version": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -200,7 +201,8 @@
             "type": "string"
           },
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

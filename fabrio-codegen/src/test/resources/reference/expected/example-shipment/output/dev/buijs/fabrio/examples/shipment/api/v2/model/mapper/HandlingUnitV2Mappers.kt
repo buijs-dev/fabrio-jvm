@@ -4,7 +4,7 @@
 package dev.buijs.fabrio.examples.shipment.api.v2.model.mapper
 
 /** Maps this domain union [dev.buijs.fabrio.examples.shipment.domain.HandlingUnit] to the API model [dev.buijs.fabrio.examples.shipment.api.v2.model.HandlingUnitV2] by its variant. */
-fun dev.buijs.fabrio.examples.shipment.domain.HandlingUnit.toHandlingUnitV2(): dev.buijs.fabrio.examples.shipment.api.v2.model.HandlingUnitV2 =
+internal fun dev.buijs.fabrio.examples.shipment.domain.HandlingUnit.toHandlingUnitV2(): dev.buijs.fabrio.examples.shipment.api.v2.model.HandlingUnitV2 =
     when (this) {
         is dev.buijs.fabrio.examples.shipment.domain.Pallet -> this.toPalletV2()
         is dev.buijs.fabrio.examples.shipment.domain.Container -> this.toContainerV2()

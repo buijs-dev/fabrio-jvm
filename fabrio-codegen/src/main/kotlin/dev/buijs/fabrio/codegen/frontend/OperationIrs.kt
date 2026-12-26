@@ -15,10 +15,10 @@ package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.OperationIr
 import dev.buijs.fabrio.codegen.ir.RestBinding
-import dev.buijs.rialto.core.model.Operation
-import dev.buijs.rialto.core.sources.RestOperation
+import dev.buijs.rialto.core.model.api.Operation
+import dev.buijs.rialto.core.sources.api.OpenApiOperation
 
-/** Every operation of the contract, by name. */
+/** Returns every operation of the contract, by name. */
 internal fun ContractResolver.operations(): Map<String, OperationIr> =
     contract.operations.mapValues { (name, operation) -> operation(name, operation) }
 
@@ -44,10 +44,10 @@ private fun ContractResolver.operation(
     )
 }
 
-/** `<source>#/paths/<path>/<method>`: the operation object, its path template and its method. */
+/** Returns the operation object, path template and method of a reference `<source>#/paths/<path>/<method>`. */
 private fun ContractResolver.restBinding(reference: String): RestBinding {
     val operation =
-        RestOperation.of(reference)
-            ?: unresolved("'$reference' is not an OpenAPI operation")
+        OpenApiOperation.of(reference)
+            ?: throw unresolved("'$reference' is not an OpenAPI operation")
     return RestBinding(document(reference), operation.path, operation.method)
 }

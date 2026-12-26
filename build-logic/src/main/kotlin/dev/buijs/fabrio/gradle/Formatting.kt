@@ -32,9 +32,13 @@ const val LICENSE_HEADER: String = """
  */
 """
 
-/** The Kotlin style plugin (dev.buijs.kotlin-style) with the license header of [LICENSE_HEADER]. */
+/**
+ * The Kotlin style plugin (dev.buijs.kotlin-style) with the license header of [LICENSE_HEADER]. A build formats the
+ * sources, but not in CI: there the style check must see them as they were committed.
+ */
 fun Project.configureFormatting() {
     extensions.configure(KotlinStyleExtension::class.java) {
         licenseHeader.set(LICENSE_HEADER.trim())
+        applyOnBuild.set(!providers.environmentVariable("CI").isPresent)
     }
 }

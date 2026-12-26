@@ -12,8 +12,7 @@ kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_25
         javaParameters = true
-        // Annotations on constructor properties go to the parameter and the property, as Kotlin
-        // will do by default; frameworks such as Quarkus read them from either.
+        // Kotlin reads the nullability annotations of Java libraries as strictly as its own types.
         freeCompilerArgs.set(
             listOf("-Xjsr305=strict"),
         )

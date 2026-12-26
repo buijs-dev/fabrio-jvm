@@ -1,0 +1,24 @@
+# A union whose variant has a custom mapping, so its mappers take the interface of that variant and pass it on, also
+# from a model that holds the union; and a variant without properties, which gives its discriminator toward the wire
+# through its own mapper (M3.10).
+rialto: "1.0.0"
+info: {name: unions, version: 1.0.0}
+sources:
+  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}
+types:
+  Dot: {kind: value, properties: {}}
+  Box: {kind: value, properties: {size: {type: int32}}}
+  Shape: {kind: union, discriminator: kind, variants: {dot: Dot, box: Box}}
+  Holder: {kind: value, properties: {shape: {type: Shape}}}
+mappings:
+  - source: api#/components/schemas/Shape
+    target: Shape
+    direction: both
+    variants: {dot: dot, box: box}
+  - {source: api#/components/schemas/Dot, target: Dot, direction: both}
+  - source: api#/components/schemas/Box
+    target: Box
+    direction: both
+    properties:
+      size: {custom: true}
+  - {source: api#/components/schemas/Holder, target: Holder, direction: both}

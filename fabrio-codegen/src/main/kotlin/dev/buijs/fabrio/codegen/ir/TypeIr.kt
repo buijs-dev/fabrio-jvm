@@ -13,15 +13,15 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.core.model.Property
-import dev.buijs.rialto.core.model.Shape
-import dev.buijs.rialto.core.model.ShapeProperty
-import dev.buijs.rialto.core.model.TypeDecl
+import dev.buijs.rialto.core.model.api.Property
+import dev.buijs.rialto.core.model.api.Shape
+import dev.buijs.rialto.core.model.api.ShapeProperty
+import dev.buijs.rialto.core.model.api.TypeDecl
 
-/** The kind of named type (K2). */
+/** The kind of a named type (K2). */
 enum class TypeKind { ENTITY, VALUE, ENUM, UNION, PROJECTION }
 
-/** The kind of this declaration, as the IR names it (its `kind` is the text of the contract). */
+/** The kind of this declaration as the IR names it, because its own `kind` is the text of the contract. */
 val TypeDecl.typeKind: TypeKind
     get() =
         when (this) {
@@ -32,7 +32,7 @@ val TypeDecl.typeKind: TypeKind
             is TypeDecl.Projection -> TypeKind.PROJECTION
         }
 
-/** A type expression (K2.1) with its named types resolved to their kind. */
+/** A type expression (K2.1), where each named type has its kind. */
 sealed class TypeRef {
     data class Scalar(
         val name: String,
@@ -40,7 +40,7 @@ sealed class TypeRef {
         val scale: Int? = null,
     ) : TypeRef()
 
-    /** A type of the contract; [ContractIr.type] gives its declaration. */
+    /** A type of the contract, whose declaration [ContractIr.type] returns. */
     data class Named(
         val name: String,
         val kind: TypeKind,
@@ -62,7 +62,35 @@ sealed class TypeRef {
         val nullableValues: Boolean,
     ) : TypeRef()
 
-    /** The named types this expression refers to, in order. */
+    /**
+     * The type of the elements of a list or set, or of the values of a map.
+     *
+     * It is `null` for any other type.
+     */
+    val content: TypeRef?
+        get() =
+            when (this) {
+                is ListOf -> element
+                is SetOf -> element
+                is MapOf -> value
+                else -> null
+            }
+
+    /** Whether the [content] may be null, which is `false` for a type without content. */
+    val nullableContent: Boolean
+        get() =
+            when (this) {
+                is ListOf -> nullableElements
+                is SetOf -> nullableElements
+                is MapOf -> nullableValues
+                else -> false
+            }
+
+    /** The type inside all collections, which is this type itself when it is no collection. */
+    val innermost: TypeRef
+        get() = content?.innermost ?: this
+
+    /** Returns the named types in this expression, in order. */
     fun named(): List<Named> =
         when (this) {
             is Scalar -> emptyList()
@@ -76,7 +104,7 @@ sealed class TypeRef {
 /** A property of an entity or value object, with its type resolved. */
 data class PropertyIr(
     val name: String,
-    /** The type that declares it. */
+    /** The name of the type that declares the property. */
     val owner: String,
     val declaration: Property,
     val type: TypeRef,
@@ -85,7 +113,7 @@ data class PropertyIr(
         get() = declaration.nullable
 }
 
-/** A named type of `types` (K2): the declaration, and its properties and references resolved. */
+/** A named type of the section `types` (K2), with its properties and references resolved. */
 sealed class TypeIr {
     abstract val name: String
     abstract val declaration: TypeDecl
@@ -93,7 +121,7 @@ sealed class TypeIr {
     val kind: TypeKind
         get() = declaration.typeKind
 
-    /** The properties in contract order; none for an enum. */
+    /** The properties in the order of the contract, which are none for an enum. */
     open val properties: Map<String, PropertyIr>
         get() = emptyMap()
 
@@ -111,7 +139,7 @@ sealed class TypeIr {
         override val name: String,
         override val declaration: TypeDecl.Value,
         override val properties: Map<String, PropertyIr>,
-        /** The type it wraps, for a single-value object. */
+        /** The type that a single-value object wraps, or `null` for another value object. */
         val wraps: TypeRef?,
     ) : TypeIr()
 
@@ -126,15 +154,17 @@ sealed class TypeIr {
     data class Union(
         override val name: String,
         override val declaration: TypeDecl.Union,
-        /** Per discriminator value, the variant type. */
+        /** The variant type of each discriminator value. */
         val variants: Map<String, TypeRef.Named>,
         /**
-         * The identity properties every entity variant shares with the same type, as the first entity variant
-         * declares them (D2.6); none when there is no entity variant.
+         * The identity properties that every entity variant has with the same type (D2.6).
+         *
+         * They are the properties as the first entity variant declares them. The map is empty when no variant is an
+         * entity.
          */
         override val properties: Map<String, PropertyIr>,
     ) : TypeIr() {
-        /** The property that holds the discriminator value. */
+        /** The name of the property that holds the discriminator value. */
         val discriminator: String
             get() = declaration.discriminator
     }
@@ -142,45 +172,51 @@ sealed class TypeIr {
     data class Projection(
         override val name: String,
         override val declaration: TypeDecl.Projection,
-        /** The type it projects. */
+        /** The type that is projected. */
         val source: TypeRef.Named,
         /**
-         * Per projection property, the property its source path ends in: `priceOf: price` gives the `price` of
-         * the source, `city: destination.city` the `city` of the type of `destination`.
+         * The property at the end of the source path of each projection property.
+         *
+         * For example, `priceOf: price` gives the `price` of the source, and `city: destination.city` gives the `city`
+         * of the type of `destination`.
          */
         override val properties: Map<String, PropertyIr>,
     ) : TypeIr() {
-        /** Per projection property, its source property path. */
+        /** The path in the source of each projection property. */
         val paths: Map<String, String>
             get() = declaration.paths
     }
 }
 
-/** A property of a shape, with the source property it narrows (D3.5). */
+/** A property of a shape, with the property of the source type that it narrows (D3.5). */
 data class ShapePropertyIr(
     val name: String,
     val declaration: ShapeProperty,
     /**
-     * The property of the shape's source type with the same name; null when the type has none. An enum has no
-     * properties, so for a shape of one it is always null.
+     * The property with the same name in the source type of the shape, or `null` when that type has none.
+     *
+     * It is always `null` for a shape of an enum, because an enum has no properties.
      */
     val source: PropertyIr?,
 ) {
-    /** The shape that carries the value, for `as: command` or a nested shape. */
+    /** The name of the shape that carries the value, for `as: command` or a nested shape. */
     val shape: String?
         get() = declaration.shape
 }
 
-/** A shape of `shapes` (D3): a view of a source type, for a command or a response. */
+/**
+ * A shape of the section `shapes` (D3).
+ *
+ * It is a view of a source type for a command or a response.
+ */
 data class ShapeIr(
     val name: String,
     val declaration: Shape,
-    /** The type the shape is a view of. */
     val source: TypeRef.Named,
     val properties: Map<String, ShapePropertyIr>,
 )
 
-/** What an operation input, output or event payload names: a type or a shape. */
+/** The type or shape that the input, output or payload of an operation or event names. */
 sealed class DeclarationRef {
     abstract val name: String
 

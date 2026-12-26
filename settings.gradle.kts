@@ -17,4 +17,5 @@ dependencyResolutionManagement {
 }
 
 include(":fabrio-codegen")
+include(":fabrio-foundation")
 include(":fabrio-bom")

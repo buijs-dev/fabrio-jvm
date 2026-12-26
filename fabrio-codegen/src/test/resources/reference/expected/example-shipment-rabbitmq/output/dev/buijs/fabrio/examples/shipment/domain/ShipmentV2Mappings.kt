@@ -12,11 +12,7 @@
 */
 package dev.buijs.fabrio.examples.shipment.domain
 
-import dev.buijs.fabrio.entity.core.spi.TypeConverter
-import dev.buijs.fabrio.examples.shipment.api.v2.model.StatusV2
 import jakarta.inject.Singleton
-import java.time.Instant
-import java.time.OffsetDateTime
 
 /**
  * The custom mappings of `ShipmentV2Mapping`, which Rialto generated.
@@ -26,17 +22,8 @@ import java.time.OffsetDateTime
 @Singleton
 internal class ShipmentV2Mappings(
     private val customMapping: ShipmentV2CustomMapping,
-    private val trackingScanV2Mappings: TrackingScanV2Mappings,
-    private val statusToStatusV2Converter: TypeConverter<Status, StatusV2>,
-    private val instantToOffsetDateTimeConverter: TypeConverter<Instant, OffsetDateTime>,
 )
-    : dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.ShipmentV2Mapping, dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.TrackingScanV2Mapping by trackingScanV2Mappings {
-    override fun stateToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): dev.buijs.fabrio.examples.shipment.api.v2.model.StatusV2 =
-        dev.buijs.fabrio.mapping.requireMapped(statusToStatusV2Converter.convert(source.state), "Shipment.state")
-
-    override fun approvedAtToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): java.time.OffsetDateTime? =
-        instantToOffsetDateTimeConverter.convert(source.approvedAt)
-
+    : dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.ShipmentV2Mapping {
     override fun labelToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): kotlin.String =
         customMapping.labelToDto(source)
 

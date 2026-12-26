@@ -13,11 +13,13 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.core.model.Operation
+import dev.buijs.rialto.core.model.api.Operation
 
 /**
- * The OpenAPI operation an operation is bound to (R1.1): one per API source that declares it. The
- * reference `<source>#/paths/<path>/<method>` is resolved to the operation object.
+ * The OpenAPI operation that an operation of the contract is bound to (R1.1).
+ *
+ * An operation has one binding for each API source that declares it. The [reference] `<source>#/paths/<path>/<method>`
+ * is resolved to the operation object.
  */
 data class RestBinding(
     val reference: DocumentRef,
@@ -26,24 +28,24 @@ data class RestBinding(
     /** The HTTP method in lowercase, such as `get`. */
     val method: String,
 ) {
-    /** The API source of the binding. */
+    /** The name of the API source of the binding. */
     val source: String
         get() = reference.source
 }
 
-/** An operation of `operations`: the declaration, and what it refers to resolved. */
+/** An operation of the section `operations`, with everything that it refers to resolved. */
 data class OperationIr(
     val name: String,
     val declaration: Operation,
-    /** The OpenAPI operations, in the order written; empty for a local operation. */
+    /** The OpenAPI operations in the order of the contract, which are none for a local operation. */
     val rest: List<RestBinding>,
     val input: DeclarationRef?,
-    /** The type or shape of the response; for `output: list<T>`, that of each element. */
+    /** The type or shape of the response, or of each element for `output: list<T>`. */
     val output: DeclarationRef?,
-    /** The entity the operation addresses (R1.7), from `subject` or its transition. */
+    /** The entity that the operation addresses (R1.7), from `subject` or from its transition. */
     val subject: TypeRef.Named?,
 ) {
-    /** Whether the response is a bare, unpaged array of [output] (R2.7). */
+    /** Whether the response is an array of [output] without paging (R2.7). */
     val outputList: Boolean
         get() = declaration.outputList
 }

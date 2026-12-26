@@ -14,40 +14,57 @@
 package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.ContractIr
-import dev.buijs.rialto.core.diagnostics.Outcome
-import dev.buijs.rialto.core.document.ContractMapper
-import dev.buijs.rialto.core.files.ContractFiles
-import dev.buijs.rialto.core.model.Contract
-import dev.buijs.rialto.core.sources.RemoteMode
-import dev.buijs.rialto.core.sources.Sources
+import dev.buijs.rialto.core.contract.api.ContractFiles
+import dev.buijs.rialto.core.diagnostics.api.Outcome
+import dev.buijs.rialto.core.model.api.Contract
+import dev.buijs.rialto.core.sources.api.RemoteMode
+import dev.buijs.rialto.core.sources.api.Sources
 import org.junit.jupiter.api.io.TempDir
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.json.JsonMapper
 import java.nio.file.Path
 import kotlin.io.path.writeText
 
 /**
- * The frontend on small contracts written for the test. They are read into the model without
- * validation, so the frontend can be shown what a gap in the checks of rialto-core would hand it.
- * That validation rejects every reference that does not resolve is tested in rialto-core itself.
+ * Runs the frontend on small contracts that are written for the test.
+ *
+ * The contracts are read into the model without validation. A test can therefore show what the frontend does when the
+ * checks of rialto-core have a gap.
+ *
+ * Tests of rialto-core itself show that its validation rejects every reference that does not resolve.
  */
 abstract class FrontendFixture {
     @TempDir
     lateinit var directory: Path
 
-    /** The contract of [yaml], with the sources of every test, written next to them. */
-    private fun write(yaml: String): Path {
-        directory.resolve("api.json").writeText(OPENAPI)
-        directory.resolve("v1.json").writeText(OPENAPI)
-        directory.resolve("events.json").writeText(ASYNCAPI)
-        directory.resolve("db.sql").writeText(SQL)
+    /**
+     * Writes the contract of [yaml] and returns its file.
+     *
+     * The sources of every test stand next to the contract, except for [missing].
+     */
+    private fun write(
+        yaml: String,
+        missing: String?,
+    ): Path {
+        mapOf("api.json" to OPENAPI, "v1.json" to OPENAPI, "events.json" to ASYNCAPI, "db.sql" to SQL)
+            .filterKeys { it != missing }
+            .forEach { (name, text) -> directory.resolve(name).writeText(text) }
 
         val file = directory.resolve("test.rialto.yaml")
         file.writeText(HEADER + "\n" + yaml.trimIndent() + "\n")
         return file
     }
 
-    /** The IR of [yaml], read into the model without validation. */
-    protected fun build(yaml: String): ContractIr {
-        val file = write(yaml)
+    /**
+     * Returns the IR of [yaml], which is read into the model without validation.
+     *
+     * The source file [missing] is left out when there is one.
+     */
+    protected fun build(
+        yaml: String,
+        missing: String? = null,
+    ): ContractIr {
+        val file = write(yaml, missing)
 
         val document =
             when (val read = ContractFiles.read(file)) {
@@ -59,12 +76,25 @@ abstract class FrontendFixture {
                 }
             }
 
-        val contract = ContractMapper.json.treeToValue(document.root, Contract::class.java)
+        val contract = MAPPER.treeToValue(document.root, Contract::class.java)
         val sources = Sources.load(contract, document, RemoteMode.OFFLINE)
         return ContractFrontend.build(contract, document, sources)
     }
 
     companion object {
+        /**
+         * Maps a document to the model without checking it, with the same settings as rialto-core.
+         *
+         * It has the Kotlin module and leaves out extensions. The tests use contracts that validation would reject, to
+         * show what the frontend does with them.
+         */
+        private val MAPPER =
+            JsonMapper
+                .builder()
+                .findAndAddModules()
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .build()
+
         private val HEADER =
             """
             rialto: 1.0.0

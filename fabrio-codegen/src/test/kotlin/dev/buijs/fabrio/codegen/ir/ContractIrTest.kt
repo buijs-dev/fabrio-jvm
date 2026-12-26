@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeText
 
-/** The IR of the reference contracts: every section, and the references of the shipment example resolved. */
+/** Tests the IR of the reference contracts, with every section and the references of the shipment example resolved. */
 class ContractIrTest {
     private val shipment: ContractIr by lazy {
         ContractFrontend.load(Reference.cases.single { it.name == "example-shipment" }.contract)
@@ -81,7 +81,10 @@ class ContractIrTest {
         // then
         val types = entity.properties.values.map { it.type }
         val named = types.flatMap { it.named() }.map { it.name }
-        val entities = shipment.typesOf<TypeIr.Entity>().map { it.name }
+        val entities =
+            shipment.types.values
+                .filterIsInstance<TypeIr.Entity>()
+                .map { it.name }
         assertThat(recipient.variants).containsExactly(
             entry("person", TypeRef.Named("PersonRecipient", TypeKind.VALUE)),
             entry("company", TypeRef.Named("CompanyRecipient", TypeKind.VALUE)),

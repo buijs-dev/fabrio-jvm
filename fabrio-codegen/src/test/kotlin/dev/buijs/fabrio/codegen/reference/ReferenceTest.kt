@@ -15,73 +15,65 @@ package dev.buijs.fabrio.codegen.reference
 
 import dev.buijs.fabrio.codegen.pipeline.GeneratedFile
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
+import java.nio.file.Path
 import kotlin.io.path.isDirectory
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.readBytes
 
 /**
- * The reference itself: complete, consistent with its outcomes, and made of files that a
- * [GeneratedFile] can reproduce byte for byte. Without this, the safety net could pass on a
- * reference that went missing or that no pipeline can ever match.
+ * Tests that the reference is complete and consistent with its outcomes.
+ *
+ * Each file must also be one that a [GeneratedFile] can match byte for byte. Without this test, the comparison could
+ * pass on a reference that is gone, or fail on one that no pipeline can match.
  */
 class ReferenceTest {
     @Test
-    fun `the reference has its 35 cases and 822 files`() {
+    fun `the reference has its 35 cases and 827 files`() {
         // given
         val examples = Reference.cases.filter { it.name.startsWith("example-") }
 
         // expect
         assertThat(Reference.cases).hasSize(35)
         assertThat(Reference.cases.map { it.name }).doesNotHaveDuplicates()
-        assertThat(Reference.cases.sumOf { it.expected.size }).isEqualTo(822)
+        assertThat(Reference.cases.sumOf { it.expected.size }).isEqualTo(827)
         assertThat(examples.associate { it.name to it.expected.size }).containsExactlyInAnyOrderEntriesOf(
             mapOf(
-                "example-shipment" to 380,
-                "example-shipment-rabbitmq" to 380,
+                "example-shipment" to 377,
+                "example-shipment-rabbitmq" to 377,
                 "example-shipment-identify-type" to 2,
             ),
         )
     }
 
-    @Test
-    fun `every case has its contract and an outcome that matches its files`() {
-        // expect
-        Reference.cases.forEach { case ->
-            assertThat(case.contract).`as`(case.name).isRegularFile()
+    @TestFactory
+    fun `every case has its contract and an outcome that matches its files`(): List<DynamicTest> =
+        Reference.cases.map { case ->
+            dynamicTest(case.name) {
+                assertThat(case.contract).isRegularFile()
 
-            if (case.rejected) {
-                assertThat(case.expected).`as`(case.name).isEmpty()
-                assertThat(case.rejection).`as`(case.name).isNotEmpty().allMatch { it.startsWith("RIALTO-G") }
-            } else {
-                assertThat(case.rejection).`as`(case.name).isEmpty()
-                assertThat(case.outcome).`as`(case.name).isEqualTo("generated ${case.expected.size} files")
+                if (case.rejected) {
+                    assertThat(case.expected).isEmpty()
+                    assertThat(case.rejection).isNotEmpty().allMatch { it.startsWith("RIALTO-G") }
+                } else {
+                    assertThat(case.rejection).isEmpty()
+                    assertThat(case.outcome).isEqualTo("generated ${case.expected.size} files")
+                }
             }
         }
-    }
 
-    @Test
-    fun `every reference file is UTF-8 text at a path a generated file can have`() {
-        // given
-        val files = Reference.cases.flatMap { it.expected.entries }
-        val decoder =
-            Charsets.UTF_8
-                .newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-
-        // expect
-        assertThat(files).isNotEmpty()
-        files.forEach { (path, file) ->
-            assertThat(file.isRegularFile()).isTrue()
-            val bytes = file.readBytes()
-            val text = decoder.decode(ByteBuffer.wrap(bytes)).toString()
-
-            assertThat(GeneratedFile(path, text).bytes).`as`(path).isEqualTo(bytes)
+    @TestFactory
+    fun `every reference file is UTF-8 text at a path a generated file can have`(): List<DynamicTest> =
+        Reference.cases.map { case ->
+            dynamicTest(case.name) {
+                val different = case.expected.filterNot { (path, file) -> isGeneratedText(path, file) }
+                assertThat(different).isEmpty()
+            }
         }
-    }
 
     @Test
     fun `no files compare as nothing matching, different or unexpected`() {
@@ -97,15 +89,13 @@ class ReferenceTest {
         assertThat(comparison.unexpected).isEmpty()
     }
 
-    @Test
-    fun `the ratchet of a case lies between zero and its number of files`() {
-        // expect
-        assertThat(Reference.coverage.values).allMatch { it >= 0 }
-        Reference.cases.forEach { case ->
-            val ratchet = Reference.coverage.getValue(case.name)
-            assertThat(ratchet).`as`(case.name).isLessThanOrEqualTo(case.expected.size)
+    @TestFactory
+    fun `the ratchet of a case lies between zero and its number of files`(): List<DynamicTest> =
+        Reference.cases.map { case ->
+            dynamicTest(case.name) {
+                assertThat(Reference.coverage.getValue(case.name)).isBetween(0, case.expected.size)
+            }
         }
-    }
 
     @Test
     fun `every case has the options of its generation`() {
@@ -129,5 +119,24 @@ class ReferenceTest {
 
         // expect
         assertThat(rejectedCases).containsAll(Reference.rejecting)
+    }
+
+    /**
+     * Returns whether a [GeneratedFile] at [path] with the text of [file] has the same bytes.
+     *
+     * @throws java.nio.charset.CharacterCodingException when [file] is not UTF-8
+     */
+    private fun isGeneratedText(
+        path: String,
+        file: Path,
+    ): Boolean {
+        val decoder =
+            Charsets.UTF_8
+                .newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+        val bytes = file.readBytes()
+        val text = decoder.decode(ByteBuffer.wrap(bytes)).toString()
+        return GeneratedFile(path, text).bytes.contentEquals(bytes)
     }
 }

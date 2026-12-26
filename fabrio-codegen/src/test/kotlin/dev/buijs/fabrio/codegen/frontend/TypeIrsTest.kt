@@ -20,7 +20,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.Test
 
-/** The types and the shapes of the IR, built in `TypeIrs.kt`. */
+/** Tests the types and the shapes of the IR. */
 class TypeIrsTest : FrontendFixture() {
     @Test
     fun `type expressions resolve to their structure and the kind of each named type`() {
@@ -86,7 +86,11 @@ class TypeIrsTest : FrontendFixture() {
 
         val kinds = ir.types.values.map { it.kind }
         assertThat(kinds).containsExactly(TypeKind.VALUE, TypeKind.ENUM, TypeKind.ENTITY, TypeKind.UNION)
-        assertThat(ir.typesOf<TypeIr.Value>().map { it.name }).containsExactly("Tag")
+        assertThat(
+            ir.types.values
+                .filterIsInstance<TypeIr.Value>()
+                .map { it.name },
+        ).containsExactly("Tag")
     }
 
     @Test
@@ -151,6 +155,7 @@ class TypeIrsTest : FrontendFixture() {
               Summary: {kind: projection, source: Item, properties: {title: name}}
               Cat: {kind: entity, identity: [id], properties: {id: {type: uuid}}}
               Pet: {kind: union, discriminator: kind, variants: {cat: Cat}}
+              Size: {kind: value, properties: {width: {type: int32}}}
             shapes:
               Rename:
                 source: Item
@@ -160,6 +165,7 @@ class TypeIrsTest : FrontendFixture() {
                   nested: {role: caller, shape: Rename}
               Retitle: {source: Summary, properties: {title: {role: caller}}}
               PetRef: {source: Pet, properties: {id: {role: caller}}}
+              Resize: {source: Size, properties: {width: {role: caller}, depth: {role: caller}}}
             """
 
         // when
@@ -183,5 +189,9 @@ class TypeIrsTest : FrontendFixture() {
 
         val petId = ir.shape("PetRef").properties.getValue("id")
         assertThat(petId.source?.owner).isEqualTo("Cat")
+
+        val resize = ir.shape("Resize").properties
+        assertThat(resize.getValue("width").source?.owner).isEqualTo("Size")
+        assertThat(resize.getValue("depth").source).isNull()
     }
 }

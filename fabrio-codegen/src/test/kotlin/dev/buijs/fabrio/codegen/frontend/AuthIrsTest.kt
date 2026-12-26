@@ -16,7 +16,7 @@ package dev.buijs.fabrio.codegen.frontend
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The auth of the IR, built in `AuthIrs.kt`. */
+/** Tests the auth of the IR. */
 class AuthIrsTest : FrontendFixture() {
     @Test
     fun `auth resolves the security scheme of every scope and API key`() {

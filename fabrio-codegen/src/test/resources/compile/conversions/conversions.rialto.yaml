@@ -1,0 +1,50 @@
+# Every pair of the table of M3.13 (rialto-spec), mapped in both directions: the compile test compiles the mappers.
+rialto: "1.0.0"
+info: {name: conversions, version: 1.0.0}
+sources:
+  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}
+types:
+  ReadingRef: {kind: value, wraps: uuid}
+  Reading:
+    kind: value
+    properties:
+      flag: {type: 'boolean'}
+      i32Long: {type: 'int32'}
+      i32Decimal: {type: 'int32'}
+      i32Double: {type: 'int32'}
+      i64Int: {type: 'int64'}
+      i64Decimal: {type: 'int64'}
+      i64Text: {type: 'int64'}
+      decimalInt: {type: 'decimal(10,2)'}
+      decimalLong: {type: 'decimal(10,2)'}
+      decimalText: {type: 'decimal(10,2)'}
+      f64Int: {type: 'float64'}
+      f64Long: {type: 'float64'}
+      f64Decimal: {type: 'float64'}
+      textUuid: {type: 'string'}
+      textDateTime: {type: 'string'}
+      textDate: {type: 'string'}
+      textUri: {type: 'string'}
+      uuidText: {type: 'uuid'}
+      dateText: {type: 'date'}
+      time: {type: 'localTime'}
+      textTime: {type: 'string'}
+      local: {type: 'localDateTime'}
+      localFormat: {type: 'localDateTime'}
+      zoned: {type: 'zonedDateTime'}
+      instantDateTime: {type: 'instant'}
+      instantText: {type: 'instant'}
+      offsetText: {type: 'offsetDateTime'}
+      duration: {type: 'duration'}
+      period: {type: 'period'}
+      bytes: {type: 'bytes'}
+      ids: {type: 'list<uuid>'}
+      ref: {type: 'ReadingRef'}
+      blob: {type: 'json'}
+      anything: {type: 'string'}
+      i32Plain: {type: 'int32'}
+      maybe: {type: uuid, nullable: true}
+mappings:
+  - source: api#/components/schemas/Reading
+    target: Reading
+    direction: both

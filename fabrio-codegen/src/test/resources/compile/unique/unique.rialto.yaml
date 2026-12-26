@@ -1,0 +1,34 @@
+# Lists with uniqueItems of value objects with a decimal or bytes, which compare by a key of their fields as JSON
+# compares them (D3.8): nested values, collections, maps, a value met again, an entity and a wrapped decimal.
+rialto: "1.0.0"
+info: {name: unique, version: 1.0.0}
+types:
+  Amount: {kind: value, wraps: decimal}
+  Part: {kind: entity, identity: [id], properties: {id: {type: uuid}, cost: {type: decimal}}}
+  Money: {kind: value, properties: {amount: {type: decimal}, currency: {type: string}}}
+  Plain: {kind: value, properties: {name: {type: string}}}
+  Node: {kind: value, properties: {next: {type: Node, nullable: true}, name: {type: string}}}
+  Order:
+    kind: value
+    properties:
+      money: {type: Money}
+      maybe: {type: Money, nullable: true}
+      blob: {type: bytes}
+      amounts: {type: "list<Amount>"}
+      tags: {type: "set<Amount?>"}
+      byKey: {type: "map<string, Money?>"}
+      next: {type: Order, nullable: true}
+      part: {type: Part}
+      name: {type: string}
+  Basket:
+    kind: entity
+    identity: [id]
+    properties:
+      id: {type: uuid}
+      monies: {type: "list<Money>", uniqueItems: true}
+      maybes: {type: "list<Money?>", uniqueItems: true}
+      orders: {type: "list<Order>", uniqueItems: true}
+      plains: {type: "list<Plain>", uniqueItems: true}
+      blobs: {type: "list<bytes>", uniqueItems: true}
+      amounts: {type: "list<Amount>", uniqueItems: true}
+      nodes: {type: "list<Node>", uniqueItems: true}

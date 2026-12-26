@@ -1,0 +1,31 @@
+# Tables of members for the elements of a list and a set and the values of a map (M3.5), where the names of the wire and
+# of the contract differ: also elements that may be null, an enum schema of its own, a fallback and unknown values.
+rialto: "1.0.0"
+info: {name: members, version: 1.0.0}
+sources:
+  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}
+types:
+  Size: {kind: enum, members: [small, large]}
+  Tag: {kind: enum, members: [fresh, sold], extensible: true}
+  Shelf:
+    kind: value
+    properties:
+      list: {type: 'list<Size>'}
+      set: {type: 'set<Size>'}
+      map: {type: 'map<string, Size>'}
+      maybe: {type: 'list<Size?>'}
+      named: {type: 'list<Size>'}
+      rest: {type: 'list<Size>'}
+      tags: {type: 'list<Tag>'}
+mappings:
+  - source: api#/components/schemas/Shelf
+    target: Shelf
+    direction: both
+    properties:
+      list: {members: {s: small, l: large}}
+      set: {members: {s: small, l: large}}
+      map: {members: {s: small, l: large}}
+      maybe: {members: {s: small, l: large}}
+      named: {members: {s: small, l: large}}
+      rest: {members: {s: small, l: large}, fallback: large}
+      tags: {members: {F: fresh, X: sold}, unknown: keep}

@@ -8,7 +8,7 @@
         "operationId": "listThings",
         "parameters": [
           {"name": "filter", "in": "query", "schema": {"type": "string"}},
-          {"name": "limit", "in": "query", "schema": {"type": "integer"}},
+          {"name": "limit", "in": "query", "schema": {"type": "integer", "format": "int32"}},
           {"name": "cursor", "in": "query", "schema": {"type": "string"}}
         ],
         "responses": {
@@ -43,7 +43,7 @@
         "required": ["items"],
         "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/Thing"}}, "next": {"type": ["string", "null"]}}
       },
-      "Count": {"type": "object", "required": ["count"], "properties": {"count": {"type": "integer"}}}
+      "Count": {"type": "object", "required": ["count"], "properties": {"count": {"type": "integer", "format": "int32"}}}
     }
   }
 }

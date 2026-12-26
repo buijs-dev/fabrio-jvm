@@ -27,6 +27,7 @@ shapes:
     properties:
       id: {role: application, provider: newClubId}
       name: {role: caller}
+      lines: {role: caller}
   CountLines:
     source: ClubLine
     partial: true

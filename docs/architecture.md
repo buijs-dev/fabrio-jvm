@@ -1,139 +1,267 @@
 # Architecture
 
-Fabrio JVM generates a Kotlin service from a Rialto contract in four steps:
+Fabrio JVM reads a Rialto contract and generates a Kotlin service from it. This page explains how the generator is
+built, for a developer who works on Fabrio for the first time.
+
+The details of each part have a page of their own:
+
+| Page | What it explains |
+|---|---|
+| [Mapping](internals/mapping.md) | How values go between the wire models and the domain classes |
+| [Domain classes](internals/domain-classes.md) | Which Kotlin classes Fabrio generates from the types of a contract |
+| [Testing](internals/testing.md) | How we know that the generated code is right |
+| [Diagnostics](diagnostics.md) | What each `RIALTO-G…` error means and how to fix it |
+
+A reference such as `(M3.5)` points to a rule in the [Rialto specification](https://github.com/buijs-dev/rialto-spec).
+You can follow the text without looking it up.
+
+## How does a contract become code?
+
+A contract goes through four steps. Each step only knows the result of the steps before it.
 
 ```text
 contract ──frontend──▶ ContractIr ──checks──▶ ──passes──▶ contributions ──emitters──▶ files
 ```
 
-Everything lives in `fabrio-codegen`, in the packages `dev.buijs.fabrio.codegen.frontend` (contract to IR),
-`.ir` (the IR) and `.pipeline` (passes, contributions, emitters and the run).
+1. The **frontend** reads the contract and builds a typed model of it, the `ContractIr`.
+2. The **checks** reject a contract that Fabrio cannot generate.
+3. The **passes** work out what must be generated, and store that as contributions.
+4. The **emitters** write the contributions as Kotlin files.
 
-## The IR
+For example, take a contract with an enum `Status`:
 
-`ContractFrontend.load(file)` validates the contract with rialto-core, loads its sources, and
-builds a `ContractIr` (package `ir`). An invalid contract is a `ContractLoadException` with the
-errors of rialto-core's validation; the warnings of a valid one stay with the IR (`ContractIr.warnings`).
-Remote sources are read offline, from the cache that `rialto validate` fills: a build that
-generates neither reaches the network nor writes the lock.
+- The frontend turns it into a `TypeIr.Enum`.
+- A check rejects the enum if two of its members would get the same Kotlin name.
+- A pass decides that it becomes an `enum class`, and what its constants are called.
+- An emitter writes `Status.kt`.
 
-The IR is the contract, typed, with its references resolved:
+`Pipeline(checks, passes, emitters).run(contract)` runs these steps. `Pipeline.fabrio(options)` is the pipeline with
+everything that Fabrio has so far.
 
-- every section of contract format 1.0.0: sources, types, shapes, operations, mappings, storage,
-  events, streams, subscriptions, views, navigation, errors and auth;
-- each element keeps its rialto-core `declaration`, and adds what it refers to: the kind of each
-  named type (`TypeRef.Named`), the OpenAPI operation of an operation (`RestBinding`), the SQL
-  table of a storage (`TableRef`), the AsyncAPI channel of an event, of a stream and of the dead
-  letters of a subscription, and the security scheme of a scope or API key (`DocumentRef`);
-- a projection has the properties its paths end in, and a shape property the property of its source
-  it narrows;
-- other names in the contract, such as the events of a stream or the operations of a view, stay
-  names: `ContractIr.event`, `operation`, `view` and the other lookups give their IR;
-- maps keep the order of the contract.
+## Where is the code?
 
-The IR is not Fabrio-specific: what Fabrio decides is a contribution. Passes never change it; the
-rialto-core model and the source documents it holds are mutable, so that is a convention. It reads
-no source text: what the generator knows, the contract says. It keeps the contract document, so
-`ContractIr.locate(pointer)` gives the file, also of a fragment, and the line of every element.
+The generator is the module `fabrio-codegen`. Its packages start with `dev.buijs.fabrio.codegen`.
 
-The frontend checks nothing again (K1.7): validation already resolved every reference, and
-`ContractResolver` looks them up through rialto-core (`Sources.element`, `Sources.table`,
-`ExternalRef`, `RestOperation`), so both read a reference the same way. A lookup that still fails
-is a gap in rialto-core, an `IllegalStateException`, not a finding for the author. The sources are
-looked up by `ContractResolver` itself; every other section is built by an extension of it in the
-frontend file named after the file of its IR (`TypeIrs.kt` for `TypeIr.kt`, `AuthIrs.kt` for
-`AuthIr.kt`).
-
-The packages `ir` and `frontend` depend on rialto-core alone, not on `pipeline` or the options: a
-second generator on the JVM would need the same IR. They stay in `fabrio-codegen` while the IR
-still changes with the slices, and move to Rialto when a second JVM generator starts or the IR is
-stable after slice 3; the checks, passes, emitters and options stay Fabrio's. A generator outside
-the JVM needs the IR in a language-neutral form, which is the generator protocol of slice 10.
-
-## Checks
-
-A `Check` is one rule of what Fabrio can generate. It reads only the IR and reports, through its
-`Reporter`, `Severity.ERROR` with a stable identifier of Fabrio's own (`RIALTO-G…`) and the JSON
-Pointer of the element: not an exception, which is a failure of Fabrio itself (C5.11). The store
-turns each report into a `GenerationDiagnostic` with the check and the location of the element,
-in the fragment that declares it. Checks depend on nothing but the IR, so every check runs: a
-rejected contract comes back with all its errors at once, as the reference expects (`contract-binary`
-has two). When a check reported an error, no pass and no emitter runs. A warning is reported the
-same way and does not stop the run.
-
-## Passes and contributions
-
-A `Pass` implements one part of a profile. It names the Rialto capabilities it implements, reads
-the IR and what earlier passes contributed, and writes contributions. `Contributions` is a typed
-store: a `ContributionKey<T>` is `put` once, and `update` lets several passes add to one value.
-
-A pass runs on a contract no check rejected: what Fabrio cannot generate is a check's to reject.
-A pass reports through `ContributionWriter.report` the same way. An error it still reports stops
-the run: no later pass runs, so a pass can rely on what the passes before it contributed.
-
-## Emitters
-
-An `Emitter` turns the IR and the contributions into `GeneratedFile`s: a relative path and UTF-8
-text. Emitters decide nothing a pass could decide; they format.
-
-`Pipeline(checks, passes, emitters).run(contract)` runs every check, then the passes in order,
-then the emitters, and returns a `PipelineResult`: the files sorted by path, the contributions,
-the warnings of validation and what the checks and passes reported. An error of a check still
-lets the other checks run, but no pass and no emitter; an error of a pass stops the passes after
-it and the emitters. Either way the contract is rejected and the result has no files
-(`rejected`, C5.5). Two emitters writing one path is an error. The same contract always gives the same files.
-`Pipeline.fabrio(options)` is Fabrio's own pipeline; slice 0 has no checks, passes or emitters yet.
-
-## Options
-
-`FabrioOptions` holds what the build sets in its `fabrioGenerator` block: per OpenAPI source the
-packages, name suffixes and base path of its wire code (`ApiOptions`; `<source>.apiPackage`
-falls back to `apiPackage`), the `contractPackage`, the `columnsPackage` and the roots of the
-authored code. `FabrioOptions.of` reads them from the keys as written and fails on an unknown one.
-The options are Fabrio's, not the contract's, so the IR never holds them: `Pipeline.fabrio(options)`
-constructs each pass and emitter with the options it needs, and the `Pass` and `Emitter`
-interfaces stay the same.
-
-## The safety net
-
-The reference outputs under `fabrio-codegen/src/test/resources/reference` are the target output:
-the files that the passes and emitters must reproduce byte for byte, per case.
-
-| Path | Holds |
+| Package | What is in it |
 |---|---|
-| `cases/<case>.properties` | the `contract` of the case, and the generator options of the case |
-| `inputs/` | the 3 example applications and the 32 valid test contracts of rialto-spec, with their sources |
-| `expected/<case>/output/` | the target files of the case (822 in all) |
-| `expected/<case>/outcome.txt` | whether the case has output, or the errors that the contract gives |
-| `coverage.properties` | per case, how many reference files the pipeline must produce at least, or `rejected` |
+| `.frontend` | Turns a contract into the IR |
+| `.ir` | The IR itself |
+| `.pipeline` | The interfaces of checks, passes and emitters, the contributions, the options and the run |
+| `.types` | The Kotlin type of each contract type, the names of the domain classes, and what a class holds for a property |
+| `.emit` | What emitters of Kotlin share, such as names, string literals, KDoc, imports and the license header |
+| `.domain`, `.mapping` | One package per profile, with its checks, passes and emitters |
 
-`ReferenceOutputTest` runs `Pipeline.fabrio` with the options of the case on every case. A file the pipeline produces must be in
-the reference and equal to it byte for byte; a file the reference does not have fails too. The
-test reports the coverage, the reference files produced so far, in
-`build/reports/reference/coverage.txt`; slice 0 produces 0 of 822. `coverage.properties` is the
-ratchet: per case, how many files the pipeline already reproduces. Later slices raise it, one
-profile at a time; it never goes down.
+**Profiles do not know each other.** A profile may use `.pipeline`, `.types` and `.emit`, but not the package of another
+profile. The domain classes and the mappers both use `.types`, so they agree on what a class looks like.
 
-A case whose `outcome.txt` is `failed` lists the errors it is rejected with, one `<id> <message>`
-per line. Once the pipeline rejects such a case, its errors must be exactly those; the pipeline
-may never reject a case that the reference generates. The slice that makes the rejection marks
-the case `rejected` in `coverage.properties`: from then on it must stay rejected, so a rejection
-cannot silently disappear. The report counts the rejected cases too.
+**One file puts everything together.** `FabrioPipeline.kt` lists the checks, passes and emitters of all profiles.
 
-The reference output is frozen: it was generated once with the previous generator, which is
-retired, and is not regenerated. A change to the target output is made by hand. The inputs are
-0.7 MB and the expected files 1.8 MB, about 340 KB compressed.
+**The layout of the code is not shared.** The emitters of the domain classes and the mappers each write their own.
 
-## How a slice adds a profile
+**Runtime code is separate.** Generated code sometimes needs a class at runtime that belongs to no framework. Such a
+class is in the module `fabrio-foundation`. An example is the validation of constraints in
+`dev.buijs.fabrio.validation`.
 
-1. Write a `Check` for each contract the profile cannot generate, with the `RIALTO-G…` error of
-   the reference.
-2. Write the passes of the profile: each implements `Pass`, declares its capabilities and
-   contributes under its own keys.
-3. Write the emitters of the files that the profile owns, from the IR and the contributions.
-4. Add them to `Pipeline.fabrio`, each constructed with the options it needs.
-5. Run `ReferenceOutputTest`, fix every file that differs, and raise `coverage.properties` to the
-   new numbers; mark each case the profile now rejects `rejected`.
+## What is the IR?
+
+The IR is the contract as typed Kotlin objects, with every reference already resolved. IR stands for intermediate
+representation. `ContractFrontend.load(file)` builds it.
+
+For example, a contract can say that an operation is `api#/paths/~1parcels/get`. In the IR, that operation has a
+`RestBinding` that holds the OpenAPI operation itself. A pass never has to look up a reference.
+
+### What does it hold?
+
+The IR has every section of contract format 1.0.0. These are the sources, types, shapes, operations, mappings, storage,
+events, streams, subscriptions, views, navigation, errors and auth.
+
+Each element keeps its rialto-core `declaration` and adds what it refers to:
+
+| Element | What the IR adds |
+|---|---|
+| A named type | Its kind, such as entity or enum (`TypeRef.Named`) |
+| An operation | The OpenAPI operation (`RestBinding`) |
+| A storage | The SQL table (`TableRef`) |
+| An event, a stream, or the dead letters of a subscription | The AsyncAPI channel (`DocumentRef`) |
+| A scope or API key | The security scheme (`DocumentRef`) |
+| A projection | The properties that its paths end in |
+| A property of a shape | The property of the source type that it narrows |
+
+**Other names stay names.** A stream holds the names of its events, and a view the names of its operations. Lookups such
+as `ContractIr.event`, `operation` and `view` return the IR for such a name.
+
+**The order is that of the contract.** Every map keeps it, so the same contract always gives the same files.
+
+**Every element has a location.** The IR keeps the contract document. `ContractIr.locate(pointer)` returns the file and
+line of an element, also when a fragment declares it.
+
+### What are the rules for the IR?
+
+- **Nothing in it is specific to Fabrio.** What Fabrio decides is a contribution, not a part of the IR.
+- **Passes never change it.** This is only a convention, because the IR holds mutable objects of rialto-core and
+  Jackson.
+- **It reads no source code.** The generator only knows what the contract says.
+
+### What happens to an invalid contract?
+
+`ContractFrontend.load` first validates the contract with rialto-core. An invalid contract throws a
+`ContractLoadException` with the errors of that validation. The warnings of a valid contract stay with the IR in
+`ContractIr.warnings`.
+
+The frontend does not check anything a second time (K1.7). It looks up references through the same functions of
+rialto-core as the validation, such as `Sources.element` and `Sources.table`. Both therefore read a reference the same
+way.
+
+If a lookup still fails, that is a gap in rialto-core and not a mistake of the author. It is therefore an
+`IllegalStateException`.
+
+**Remote sources are read offline.** They come from the cache that `rialto validate` fills. A build that generates code
+does not use the network and does not write the lock.
+
+### Why is the IR in this repository?
+
+The packages `.ir` and `.frontend` only depend on rialto-core, because a second generator on the JVM would need the same
+IR. They stay in `fabrio-codegen` as long as the IR still changes with every slice.
+
+They move to Rialto when a second JVM generator starts, or when the IR is stable after slice 3. The checks, passes,
+emitters and options remain in Fabrio. A generator outside the JVM needs the IR in a form without Kotlin, which is the
+generator protocol of slice 10.
+
+**In the code:** `ContractResolver` looks up the sources. Every other section is built by an extension of it, in a file
+named after its IR. For example, `TypeIrs.kt` builds what `TypeIr.kt` declares.
+
+## What does a check do?
+
+A check decides whether Fabrio can generate something. It reads the IR and reports an error when the answer is no.
+
+A check calls `Reporter.report` with a severity, a stable code such as `RIALTO-G007`, a message and the JSON Pointer of
+the element. Fabrio makes a `GenerationDiagnostic` of it, with the name of the check, the file and the line. A check
+does not throw, because an exception means that Fabrio itself is broken (C5.11).
+
+**You get all errors at once.** Checks only depend on the IR and not on each other, so all of them run. If one reports
+an error, no pass and no emitter runs. A warning is reported in the same way, but does not stop the run.
+
+| Check | What it rejects |
+|---|---|
+| `CapabilityCheck` | A capability of the mapping profile that no pass implements, and a few others (`RIALTO-G002`) |
+| `OptionsCheck` | Options for an API source that the contract does not have |
+| `WireNameCheck` | Names in an OpenAPI document that give no Kotlin name of their own (`RIALTO-G012`) |
+| `MappingSupportCheck` | A kind of mapping that Fabrio does not generate yet (`RIALTO-G009`) |
+| `UnionTypeCheck` | A union of value objects in a build without a domain (`RIALTO-G006`) |
+| `DomainSupportCheck` | A part of a type that the generated classes would ignore (`RIALTO-G007`) |
+
+`OptionsCheck` is the exception to the rule. It throws, because the mistake is in the build and not in the contract.
+
+**`CapabilityCheck` does not cover every profile.** It compares the capabilities of a profile with those of the passes,
+but only for the profiles in its list. Today that is the mapping profile.
+
+Of the other profiles it only rejects `lifecycle.reference-or-create`. Any other capability that Fabrio does not support
+passes without an error.
+
+## What does a pass do?
+
+A pass works out one part of what must be generated, and writes no files. It reads the IR and the contributions of
+earlier passes, and adds its own contributions. It also names the Rialto capabilities that it implements.
+
+`Contributions` is a typed store. A pass writes a value under a `ContributionKey<T>` with `put`, which works once per
+key. When several passes build one value together, they use `update`.
+
+**A pass can rely on what came before.** It only runs on a contract that every check accepted. A pass can still report
+an error itself with `ContributionWriter.report`, for a problem that only shows while it works. No later pass runs after
+that.
+
+| Pass | What it contributes |
+|---|---|
+| `DomainPass` | A Kotlin declaration for each type of the contract |
+| `PropertyConstantsPass` | The property names of each OpenAPI schema |
+| `MapperPass` | How each mapped schema maps to its domain class |
+
+## What does an emitter do?
+
+An emitter turns the IR and the contributions into files. It only formats. A decision that a pass could make belongs in
+that pass.
+
+Each `GeneratedFile` has a relative path and a text in UTF-8.
+
+| Emitter | What it writes |
+|---|---|
+| `DomainEmitter` | `<domainPackage>.<Type>`, the class of a type |
+| `PropertyConstantsEmitter` | `<modelPackage>.properties.<Schema><suffix>Properties`, with a constant for each property that a schema declares itself |
+| `MapperEmitter` | `<modelPackage>.mapper.<Model>Mappers`, with the mapper functions of a schema |
+| `MappingsEmitter` | `<Model>Mappings` and `<Model>CustomMapping`, next to the domain class, for the custom mappings of a schema |
+
+## What does a run return?
+
+A run returns a `PipelineResult`. It has the files sorted by path, the contributions, the warnings of the validation,
+and everything that the checks and passes reported.
+
+- **A rejected contract has no files.** This is so after an error of a check and after an error of a pass (C5.5).
+- **Two emitters may not write the same path.** That is a mistake in Fabrio, so the run throws.
+- **The same contract always gives the same files.**
+
+## Where do the domain classes come from?
+
+A build either writes its domain classes itself or lets Fabrio generate them. The options decide which of the two it is.
+
+| Mode | Options | Who writes the domain classes |
+|---|---|---|
+| Contract-first | `domainPackage` | Fabrio generates them from the contract |
+| Code-first | `domainPackage` and `typeIndex` | You write them, and export the contract with `rialtoExport` |
+
+**Contract-first.** A type `Parcel` is the class `<domainPackage>.Parcel`. A member `in-transit` of an enum is the
+constant `InTransit`. See [Domain classes](internals/domain-classes.md).
+
+**Code-first.** The export writes a type index next to the contract. The index says which class belongs to each type or
+shape, and which constant, object or record belongs to each enum member. Fabrio reads it with the `TypeIndex` of
+rialto-core, which is the same class that `rialto-export` writes it with.
+
+Fabrio does not read your source code and does not guess a name. If a mapping needs a class or member that the index
+lacks, the contract is rejected with `RIALTO-G006`. The same happens to a class without a package, because Kotlin cannot
+import it.
+
+**In both modes**, the commands of shapes belong in `domainPackage`. A class such as `ParcelMappings` comes in the
+package of the domain class that it maps.
+
+**Without `domainPackage`** there is no domain, so Fabrio generates no domain classes and no mappers.
+
+**In the code:** `DomainNames` has a class for each mode, `Generated` and `Exported`.
+
+## What are the options?
+
+`FabrioOptions` holds what a build sets in its `fabrioGenerator` block.
+
+| Option | What it is for |
+|---|---|
+| `apiPackage`, `modelPackage` | The packages of the wire code of an API source |
+| `apiNameSuffix`, `modelNameSuffix` | What comes after the name of each API interface and wire model |
+| `basePath` | The path under which the routes of an API source are served |
+| `contractPackage` | The package of the code that comes from the contract itself |
+| `columnsPackage` | The package of the column constants of the SQL sources |
+| `domainPackage` | The package of the domain code that Fabrio generates |
+| `typeIndex` | The type index of an exported domain |
+| `sources` | The roots of the authored code, which no pass reads yet |
+
+The first three rows are options of an API source. `apiPackage` holds for every source, and `shipment.apiPackage` only
+for the source `shipment`. An option that a source does not set falls back to the one for every source.
+
+`FabrioOptions.of` reads the options as the build writes them. It fails on an unknown key, so a typo is not ignored.
+
+**Options are not part of the IR**, because they belong to Fabrio and not to the contract. `Pipeline.fabrio(options)`
+gives each check, pass and emitter the options that it needs through its constructor.
+
+## How do I add a profile?
+
+Each slice adds one or more profiles of Rialto. These are the steps:
+
+1. Write a `Check` for each contract that the profile cannot generate. Use the `RIALTO-G…` error of the reference.
+2. Write the passes. Each pass declares its capabilities and contributes under its own keys.
+3. Write the emitters for the files that belong to the profile.
+4. Add them to `Pipeline.fabrio` in `FabrioPipeline.kt`, each with the options that it needs.
+5. Add the profile to the list of `CapabilityCheck` once Fabrio generates all of it, apart from what the check rejects.
+6. Run `ReferenceOutputTest` and fix every file that differs from the [reference output](internals/testing.md).
+7. Raise the numbers in `coverage.properties`. Mark each case that the profile now rejects as `rejected`.
+
+This example is a complete profile with one pass and one emitter. It writes an empty class for each entity:
 
 ```kotlin
 val ENTITY_CLASSES = ContributionKey.of<Map<String, String>>("domain.entity-classes")
@@ -143,7 +271,8 @@ object EntityClassPass : Pass {
     override val capabilities = setOf("domain.entity")
 
     override fun contribute(ir: ContractIr, contributions: ContributionWriter) {
-        contributions.put(ENTITY_CLASSES, ir.typesOf<TypeIr.Entity>().associate { it.name to "${it.name}Entity" })
+        val entities = ir.types.values.filterIsInstance<TypeIr.Entity>()
+        contributions.put(ENTITY_CLASSES, entities.associate { it.name to "${it.name}Entity" })
     }
 }
 

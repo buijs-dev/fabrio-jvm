@@ -1,0 +1,184 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "conversions",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Reading": {
+        "type": "object",
+        "required": [
+          "flag",
+          "i32Long",
+          "i32Decimal",
+          "i32Double",
+          "i64Int",
+          "i64Decimal",
+          "i64Text",
+          "decimalInt",
+          "decimalLong",
+          "decimalText",
+          "f64Int",
+          "f64Long",
+          "f64Decimal",
+          "textUuid",
+          "textDateTime",
+          "textDate",
+          "textUri",
+          "uuidText",
+          "dateText",
+          "time",
+          "textTime",
+          "local",
+          "localFormat",
+          "zoned",
+          "instantDateTime",
+          "instantText",
+          "offsetText",
+          "duration",
+          "period",
+          "bytes",
+          "ids",
+          "ref",
+          "blob",
+          "anything",
+          "i32Plain"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "i32Long": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "i32Decimal": {
+            "type": "number"
+          },
+          "i32Double": {
+            "type": "number",
+            "format": "double"
+          },
+          "i64Int": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "i64Decimal": {
+            "type": "number"
+          },
+          "i64Text": {
+            "type": "string",
+            "format": "int64"
+          },
+          "decimalInt": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "decimalLong": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decimalText": {
+            "type": "string"
+          },
+          "f64Int": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "f64Long": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "f64Decimal": {
+            "type": "number"
+          },
+          "textUuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "textDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "textDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "textUri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uuidText": {
+            "type": "string"
+          },
+          "dateText": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "format": "time-local"
+          },
+          "textTime": {
+            "type": "string",
+            "format": "time-local"
+          },
+          "local": {
+            "type": "string"
+          },
+          "localFormat": {
+            "type": "string",
+            "format": "date-time-local"
+          },
+          "zoned": {
+            "type": "string"
+          },
+          "instantDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "instantText": {
+            "type": "string"
+          },
+          "offsetText": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string",
+            "format": "duration"
+          },
+          "period": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "string",
+            "format": "byte"
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ref": {
+            "type": "string"
+          },
+          "blob": {
+            "type": "string"
+          },
+          "anything": {},
+          "maybe": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "i32Plain": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

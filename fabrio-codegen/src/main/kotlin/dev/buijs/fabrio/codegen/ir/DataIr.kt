@@ -13,12 +13,17 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.core.model.Mapping
-import dev.buijs.rialto.core.model.Storage
+import dev.buijs.rialto.core.model.api.Mapping
+import dev.buijs.rialto.core.model.api.MappingDirection
+import dev.buijs.rialto.core.model.api.Storage
 
-/** One side of a mapping (M1): a type or shape of the contract, or an element of a source. */
+/**
+ * One side of a mapping (M1).
+ *
+ * It is a type or shape of the contract, or an element of a source.
+ */
 sealed class MappingSide {
-    /** The name or reference as written. */
+    /** The name or reference as it is written in the contract. */
     abstract val text: String
 
     data class Contract(
@@ -36,29 +41,27 @@ sealed class MappingSide {
     }
 }
 
-/** A mapping of `mappings` (M1), with both sides resolved. */
+/** A mapping of the section `mappings` (M1), with both sides resolved. */
 data class MappingIr(
     val declaration: Mapping,
     val source: MappingSide,
     val target: MappingSide,
 ) {
-    val direction: String
+    val direction: MappingDirection
         get() = declaration.direction
 }
 
-/**
- * The storage of a type (P1): the declaration, with its table and every table its joins and links name
- * resolved in the SQL source.
- */
+/** The storage of a type (P1), with its table and every table that its joins and links name. */
 data class StorageIr(
-    /** The type it stores. */
+    /** The type that is stored. */
     val type: TypeRef.Named,
     val declaration: Storage,
     val table: TableRef,
     /**
-     * Every table reference of the joins and links, by the reference as written, so each finds its table by its
-     * own text: also a self-join to [table], and two spellings of one table (`db#Tag`, `db#tag`) are two keys of
-     * the same table.
+     * The tables of the joins and links, by the reference as it is written in the contract.
+     *
+     * A self-join to [table] is in the map too. Two spellings of one table, such as `db#Tag` and `db#tag`, are two keys
+     * with the same table.
      */
     val tables: Map<String, TableRef>,
 )

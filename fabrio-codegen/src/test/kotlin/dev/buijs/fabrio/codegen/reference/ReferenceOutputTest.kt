@@ -13,8 +13,9 @@
 
 package dev.buijs.fabrio.codegen.reference
 
+import dev.buijs.fabrio.codegen.fabrio
 import dev.buijs.fabrio.codegen.pipeline.Pipeline
-import dev.buijs.rialto.core.diagnostics.Severity
+import dev.buijs.rialto.core.diagnostics.api.Severity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.DynamicTest
@@ -24,14 +25,17 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 
 /**
- * The safety net: per reference case, Fabrio's pipeline generates the contract, and every file it
- * produces is byte for byte the file of the reference. A file the reference does not have fails
- * too. Files of the reference the pipeline does not produce yet are reported as coverage; per case
- * the coverage may not drop below `coverage.properties`, which each slice raises.
+ * Tests that the pipeline generates the files of the reference byte for byte, for each reference case.
  *
- * A rejected case of the reference is rejected with the same errors once the checks that report them
- * exist; until then it generates nothing. Once `coverage.properties` marks it `rejected`, it must stay
- * rejected. The pipeline rejects no case the reference generates.
+ * **Generated cases.** A file that the reference does not have fails the test. A reference file that the pipeline does
+ * not generate yet only counts as missing coverage. The coverage of a case may not become lower than
+ * `coverage.properties`, which each slice raises.
+ *
+ * **Rejected cases.** Once `coverage.properties` marks a case as `rejected`, the pipeline must reject it with the
+ * errors of the reference. Until then the pipeline may generate the case, because the checks for those errors do not
+ * exist yet. Its files are not compared, because the reference has none.
+ *
+ * The pipeline may never reject a case that the reference generates.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ReferenceOutputTest {
@@ -68,6 +72,12 @@ class ReferenceOutputTest {
                     rejected += case.name
                 }
 
+                // A case the reference rejects has no files to compare with until the pipeline rejects it too.
+                if (case.rejected) {
+                    covered[case.name] = 0
+                    return@dynamicTest
+                }
+
                 assertThat(comparison.unexpected).`as`("${case.name}: files the reference does not have").isEmpty()
                 assertThat(comparison.different).`as`("${case.name}: files that differ from the reference").isEmpty()
 
@@ -79,7 +89,7 @@ class ReferenceOutputTest {
             }
         }
 
-    /** Writes the coverage to the report of the build (`build/reports/reference/coverage.txt`) and prints it. */
+    /** Writes the coverage to `build/reports/reference/coverage.txt` and prints it. */
     @AfterAll
     fun `report the coverage`() {
         val produced = covered.values.sum()

@@ -3,18 +3,13 @@
 
 package dev.buijs.fabrio.examples.shipment.api.v2.model.mapper
 
-/** The fields of [dev.buijs.fabrio.examples.shipment.api.v2.model.CarrierV2] the application maps itself (`customMappings`). */
-internal interface CarrierV2Mapping {
-
-    fun deletedAtToDto(source: dev.buijs.fabrio.examples.shipment.domain.Carrier): java.time.OffsetDateTime?
-}
 /** Maps this [dev.buijs.fabrio.examples.shipment.domain.Carrier] to the API model [dev.buijs.fabrio.examples.shipment.api.v2.model.CarrierV2]. */
-internal fun dev.buijs.fabrio.examples.shipment.domain.Carrier.toCarrierV2(mapping: dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.CarrierV2Mapping): dev.buijs.fabrio.examples.shipment.api.v2.model.CarrierV2 {
+internal fun dev.buijs.fabrio.examples.shipment.domain.Carrier.toCarrierV2(): dev.buijs.fabrio.examples.shipment.api.v2.model.CarrierV2 {
     val source = this
     return dev.buijs.fabrio.examples.shipment.api.v2.model.CarrierV2(
         id = source.id,
         name = source.name,
         contactEmail = dev.buijs.fabrio.http.wire.Presence.of(source.contactEmail),
-        deletedAt = dev.buijs.fabrio.http.wire.Presence.of(mapping.deletedAtToDto(source)),
+        deletedAt = dev.buijs.fabrio.http.wire.Presence.of(source.deletedAt?.let { dev.buijs.fabrio.mapping.Converters.instantToOffsetDateTime(it) }),
     )
 }

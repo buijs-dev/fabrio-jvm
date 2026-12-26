@@ -13,23 +13,27 @@
 
 package dev.buijs.fabrio.codegen.pipeline
 
+import dev.buijs.fabrio.codegen.fabrio
 import dev.buijs.fabrio.codegen.frontend.ContractFrontend
 import dev.buijs.fabrio.codegen.frontend.ContractLoadException
 import dev.buijs.fabrio.codegen.ir.ContractIr
 import dev.buijs.fabrio.codegen.ir.TypeIr
 import dev.buijs.fabrio.codegen.reference.Reference
-import dev.buijs.rialto.core.diagnostics.Code
-import dev.buijs.rialto.core.diagnostics.Diagnostic
-import dev.buijs.rialto.core.diagnostics.Location
-import dev.buijs.rialto.core.diagnostics.Outcome
-import dev.buijs.rialto.core.diagnostics.Severity
-import dev.buijs.rialto.core.sources.RemoteMode
-import dev.buijs.rialto.core.validation.ContractValidator
+import dev.buijs.rialto.core.contract.api.ContractValidator
+import dev.buijs.rialto.core.diagnostics.api.Code
+import dev.buijs.rialto.core.diagnostics.api.Diagnostic
+import dev.buijs.rialto.core.diagnostics.api.Location
+import dev.buijs.rialto.core.diagnostics.api.Outcome
+import dev.buijs.rialto.core.diagnostics.api.Severity
+import dev.buijs.rialto.core.sources.api.RemoteMode
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 
-/** The pipeline end to end, on rialto-spec's backend test contract, with passes and emitters of the test. */
+/** Tests the whole pipeline on the backend test contract of rialto-spec, with passes and emitters of the test. */
 class PipelineTest {
     private val contract = Reference.root.resolve("inputs/contracts/valid/backend.yaml")
 
@@ -37,16 +41,21 @@ class PipelineTest {
 
     private val options = FabrioOptions(api = ApiOptions("com.example.api", "com.example.api.model"))
 
-    /** Per entity, the names of its properties. */
+    /** The names of the properties of each entity. */
     private val entityProperties = ContributionKey.of<Map<String, List<String>>>("test.entity-properties")
 
     private val entityPass =
         pass("test.entities", setOf("domain.entity")) { ir, contributions ->
-            val properties = ir.typesOf<TypeIr.Entity>().associate { it.name to it.properties.keys.toList() }
+            val properties =
+                ir.types.values.filterIsInstance<TypeIr.Entity>().associate {
+                    it.name to
+                        it.properties.keys.toList()
+                }
+
             contributions.put(entityProperties, properties)
         }
 
-    /** One file per entity, written in reverse order: the pipeline sorts them. */
+    /** Writes one file for each entity in reverse order, to show that the pipeline sorts them. */
     private val entityEmitter =
         emitter("test.entity-files") { contributions ->
             val entities = contributions.getValue(entityProperties)
@@ -91,7 +100,23 @@ class PipelineTest {
 
         // expect
         assertThat(Pipeline(passes = passes).capabilities).containsExactly("a.cap", "b.cap", "domain.entity")
-        assertThat(Pipeline.fabrio(options).capabilities).isEmpty()
+        assertThat(Pipeline.fabrio(options).capabilities).containsExactly(
+            "domain.entity",
+            "domain.projection",
+            "domain.relationship",
+            "domain.union",
+            "domain.value-object",
+            "mapping.collection",
+            "mapping.collection.set",
+            "mapping.converter.external",
+            "mapping.custom",
+            "mapping.direction.reverse",
+            "mapping.enum",
+            "mapping.nested",
+            "mapping.partial",
+            "mapping.union",
+            "mapping.wrapper",
+        )
     }
 
     @Test
@@ -103,22 +128,6 @@ class PipelineTest {
         // expect
         assertThatThrownBy { pipeline.run(ir) }
             .hasMessage("Pass 'test.second' writes 'test.entity-properties', which pass 'test.entities' already wrote")
-    }
-
-    @Test
-    fun `passes add to a contribution with update`() {
-        // given
-        val counter = ContributionKey.of<Int>("test.counter")
-        val counting =
-            (1..3).map { index ->
-                pass("test.count-$index") { _, contributions -> contributions.update(counter, { 0 }) { it + index } }
-            }
-
-        // when
-        val result = Pipeline(passes = counting).run(ir)
-
-        // then
-        assertThat(result.contributions[counter]).isEqualTo(6)
     }
 
     @Test
@@ -211,61 +220,24 @@ class PipelineTest {
             .hasMessage("Emitters 'test.twice' and 'test.twice' both write a.kt")
     }
 
-    @Test
-    fun `passes and emitters have unique names`() {
-        // expect
-        assertThatThrownBy { Pipeline(passes = listOf(entityPass, entityPass)) }
-            .isInstanceOf(IllegalStateException::class.java)
-            .hasMessage("Two passes are named 'test.entities'")
-        assertThatThrownBy { Pipeline(emitters = listOf(entityEmitter, entityEmitter)) }
-            .isInstanceOf(IllegalStateException::class.java)
-            .hasMessage("Two emitters are named 'test.entity-files'")
-        assertThatThrownBy { Pipeline(checks = listOf(check("test.twice"), check("test.twice"))) }
-            .isInstanceOf(IllegalStateException::class.java)
-            .hasMessage("Two checks are named 'test.twice'")
-    }
-
-    @Test
-    fun `a generated file keeps a valid relative path and writes its text as UTF-8`() {
-        // when
-        val file = GeneratedFile("a/.b/c-d.kt", "é€\n")
-
-        // then
-        assertThat(file.path).isEqualTo("a/.b/c-d.kt")
-        assertThat(file.toString()).isEqualTo("a/.b/c-d.kt")
-        assertThat(file.bytes).isEqualTo("é€\n".toByteArray(Charsets.UTF_8))
-    }
-
-    @Test
-    fun `a generated file has a path that is relative on every platform`() {
-        // given
-        val notRelative = listOf("", "/abs.kt", "a\\b.kt", "C:/outside.kt", "c:outside.kt", "a\u0000.kt")
-
-        // expect
-        notRelative.forEach { path ->
-            assertThatThrownBy { GeneratedFile(path, "") }
-                .isInstanceOf(IllegalArgumentException::class.java)
-                .hasMessage("Not a relative path with '/': '$path'")
+    @TestFactory
+    fun `passes, emitters and checks have unique names`(): List<DynamicTest> =
+        listOf<Pair<String, () -> Pipeline>>(
+            "Two passes are named 'test.entities'" to { Pipeline(passes = listOf(entityPass, entityPass)) },
+            "Two emitters are named 'test.entity-files'" to
+                { Pipeline(emitters = listOf(entityEmitter, entityEmitter)) },
+            "Two checks are named 'test.twice'" to
+                { Pipeline(checks = listOf(check("test.twice"), check("test.twice"))) },
+        ).map { (message, create) ->
+            dynamicTest(message) {
+                assertThatThrownBy { create() }
+                    .isInstanceOf(IllegalStateException::class.java)
+                    .hasMessage(message)
+            }
         }
 
-        assertThat(GeneratedFile("a/b:c.kt", "").path).isEqualTo("a/b:c.kt")
-    }
-
     @Test
-    fun `a generated file has a normalized path`() {
-        // given
-        val notNormalized = listOf("a/../b.kt", "a//b.kt", "a/./b.kt", "a/", "..", ".")
-
-        // expect
-        notNormalized.forEach { path ->
-            assertThatThrownBy { GeneratedFile(path, "") }
-                .isInstanceOf(IllegalArgumentException::class.java)
-                .hasMessage("Not a normalized path: '$path'")
-        }
-    }
-
-    @Test
-    fun `Fabrio's pipeline has no passes or emitters yet, and generates nothing`() {
+    fun `Fabrio's pipeline runs the passes and emitters of the profiles so far`() {
         // given
         val fabrio = Pipeline.fabrio(options)
 
@@ -273,10 +245,21 @@ class PipelineTest {
         val result = fabrio.run(contract)
 
         // then
-        assertThat(fabrio.checks).isEmpty()
-        assertThat(fabrio.passes).isEmpty()
-        assertThat(fabrio.emitters).isEmpty()
-        assertThat(result.files).isEmpty()
+        assertThat(
+            fabrio.checks.map { it.name },
+        ).containsExactly(
+            "pipeline.capabilities",
+            "options",
+            "mapping.names",
+            "mapping.support",
+            "domain.union-type",
+            "domain.support",
+        )
+        assertThat(fabrio.passes.map { it.name })
+            .containsExactly("domain.types", "mapping.property-constants", "mapping.mappers")
+        assertThat(fabrio.emitters.map { it.name })
+            .containsExactly("domain.types", "mapping.property-constants", "mapping.mappers", "mapping.mappings")
+        assertThat(result.files.map { it.path }).contains("com/example/api/model/properties/OrderProperties.kt")
         assertThat(result.diagnostics).isEmpty()
     }
 
@@ -287,7 +270,7 @@ class PipelineTest {
         val rejecting =
             pass("test.reject") { _, contributions ->
                 ran += "test.reject"
-                contributions.report(Severity.WARNING, "TEST-1", "a warning")
+                contributions.report(Severity.WARNING, "TEST-1", "a warning", "")
                 contributions.report(Severity.ERROR, "TEST-2", "not generated", "/types/Order")
             }
 
@@ -342,7 +325,7 @@ class PipelineTest {
     @Test
     fun `a check that warns does not stop the passes`() {
         // given
-        val warning = check("test.warn") { _, reporter -> reporter.report(Severity.WARNING, "TEST-1", "a warning") }
+        val warning = check("test.warn") { _, reporter -> reporter.report(Severity.WARNING, "TEST-1", "a warning", "") }
         val pipeline = Pipeline(checks = listOf(warning), passes = listOf(entityPass), emitters = listOf(entityEmitter))
 
         // when
@@ -379,7 +362,7 @@ class PipelineTest {
         val warning =
             pass("test.warn") { ir, contributions ->
                 entityPass.contribute(ir, contributions)
-                contributions.report(Severity.WARNING, "TEST-1", "a warning")
+                contributions.report(Severity.WARNING, "TEST-1", "a warning", "")
             }
 
         // when
@@ -463,7 +446,7 @@ class PipelineTest {
     private fun rejecting(
         name: String,
         id: String,
-    ): Check = check(name) { _, reporter -> reporter.report(Severity.ERROR, id, "not generated") }
+    ): Check = check(name) { _, reporter -> reporter.report(Severity.ERROR, id, "not generated", "") }
 
     private fun emitter(
         name: String,

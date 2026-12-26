@@ -1,0 +1,53 @@
+{
+  "usage": "Overrides of the CodeScene Code Health rules for this repository. Only the first rule set that matches a file applies, and a weight of 0.0 turns a rule off for the files that match. The four tests below are tables of simple values: each case is a row of a @CsvSource, and each column is a parameter of the test. Their parameters are therefore texts, numbers and booleans on purpose, and types around them would only be there for these rules.",
+  "rule_sets": [
+    {
+      "matching_content_path": "fabrio-codegen/src/test/kotlin/dev/buijs/fabrio/codegen/emit/NamingTest.kt",
+      "rules": [
+        {
+          "name": "Primitive Obsession",
+          "weight": 0
+        },
+        {
+          "name": "String Heavy Function Arguments",
+          "weight": 0
+        }
+      ]
+    },
+    {
+      "matching_content_path": "fabrio-foundation/src/test/kotlin/dev/buijs/fabrio/validation/DigitsTest.kt",
+      "rules": [
+        {
+          "name": "Primitive Obsession",
+          "weight": 0
+        },
+        {
+          "name": "String Heavy Function Arguments",
+          "weight": 0
+        }
+      ]
+    },
+    {
+      "matching_content_path": "fabrio-foundation/src/test/kotlin/dev/buijs/fabrio/validation/NumberConstraintTest.kt",
+      "rules": [
+        {
+          "name": "Primitive Obsession",
+          "weight": 0
+        },
+        {
+          "name": "String Heavy Function Arguments",
+          "weight": 0
+        }
+      ]
+    },
+    {
+      "matching_content_path": "fabrio-foundation/src/test/kotlin/dev/buijs/fabrio/validation/ConstraintTest.kt",
+      "rules": [
+        {
+          "name": "Primitive Obsession",
+          "weight": 0
+        }
+      ]
+    }
+  ]
+}

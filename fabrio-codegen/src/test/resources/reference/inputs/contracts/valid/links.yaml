@@ -60,7 +60,7 @@ shapes:
     properties:
       id: {role: application, provider: newMembershipId}
       club: {role: caller, as: identity}
-      person: {role: actor, as: identity}
+      person: {role: actor}
 operations:
   addMember:
     rest: api#/paths/~1clubs~1{clubId}~1members~1{personId}/put

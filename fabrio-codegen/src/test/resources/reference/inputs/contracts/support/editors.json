@@ -21,7 +21,8 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
@@ -238,7 +239,8 @@
         ],
         "properties": {
           "points": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "scorer": {
             "type": "string",

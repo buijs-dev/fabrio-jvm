@@ -13,13 +13,13 @@
 
 package dev.buijs.fabrio.codegen.ir
 
-import dev.buijs.rialto.core.model.Auth
+import dev.buijs.rialto.core.model.api.Auth
 
-/** The `auth` section (S1), with the OpenAPI security schemes of scopes and API keys resolved. */
+/** The `auth` section (S1), with the OpenAPI security schemes of its scopes and API keys. */
 data class AuthIr(
     val declaration: Auth,
-    /** Per scope, its security scheme. */
+    /** The security scheme of each scope. */
     val scopeSchemes: Map<String, DocumentRef>,
-    /** Per API key, its security scheme (S6). */
+    /** The security scheme of each API key (S6). */
     val apiKeySchemes: Map<String, DocumentRef>,
 )

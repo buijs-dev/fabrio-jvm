@@ -4,11 +4,7 @@
 package dev.buijs.fabrio.examples.shipment.api.v2.model.mapper
 
 /** The fields of [dev.buijs.fabrio.examples.shipment.api.v2.model.ShipmentV2] the application maps itself (`customMappings`). */
-internal interface ShipmentV2Mapping : dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.TrackingScanV2Mapping {
-
-    fun stateToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): dev.buijs.fabrio.examples.shipment.api.v2.model.StatusV2
-
-    fun approvedAtToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): java.time.OffsetDateTime?
+internal interface ShipmentV2Mapping {
 
     fun labelToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): kotlin.String
 
@@ -21,7 +17,7 @@ internal fun dev.buijs.fabrio.examples.shipment.domain.Shipment.toShipmentV2(map
         id = source.id.value,
         expectedDelivery = dev.buijs.fabrio.http.wire.Presence.of(source.expectedDelivery),
         destination = source.destination.toAddressV2(),
-        state = mapping.stateToDto(source),
+        state = dev.buijs.fabrio.mapping.Converters.enumByName<dev.buijs.fabrio.examples.shipment.api.v2.model.StatusV2>(source.state, "Shipment.state (mapping Shipment -> Shipment, toDto)"),
         lines = source.lines.map { it.toShipmentLineV2() },
         lineCount = source.lineCount,
         warehouse = dev.buijs.fabrio.http.wire.Presence.of(source.warehouse?.let { it.value }),
@@ -29,15 +25,15 @@ internal fun dev.buijs.fabrio.examples.shipment.domain.Shipment.toShipmentV2(map
         priority = dev.buijs.fabrio.mapping.requireMapped(dev.buijs.fabrio.examples.shipment.mapping.EncodePriority.convert(source.priority), "Shipment.priority (mapping Shipment -> Shipment, toDto)"),
         createdAt = dev.buijs.fabrio.mapping.requireMapped(dev.buijs.fabrio.examples.shipment.mapping.FormatShipmentInstant.convert(source.createdAt), "Shipment.createdAt (mapping Shipment -> Shipment, toDto)"),
         approvedBy = dev.buijs.fabrio.http.wire.Presence.of(source.approvedBy),
-        approvedAt = dev.buijs.fabrio.http.wire.Presence.of(mapping.approvedAtToDto(source)),
+        approvedAt = dev.buijs.fabrio.http.wire.Presence.of(source.approvedAt?.let { dev.buijs.fabrio.mapping.Converters.instantToOffsetDateTime(it) }),
         rejectionReason = dev.buijs.fabrio.http.wire.Presence.of(source.rejectionReason),
         label = mapping.labelToDto(source),
         tags = source.tags.map { it.toTagV2() },
-        scans = source.scans.map { it.toTrackingScanV2(mapping) },
+        scans = source.scans.map { it.toTrackingScanV2() },
         packages = source.packages.map { it.toShipmentPackageV2() },
         customsDeclaration = dev.buijs.fabrio.http.wire.Presence.of(source.customsDeclaration?.let { it.toCustomsDeclarationV2() }),
         handlingUnit = dev.buijs.fabrio.http.wire.Presence.of(source.handlingUnit?.let { it.toHandlingUnitV2() }),
-        serviceCodes = dev.buijs.fabrio.http.wire.Presence.of(source.serviceCodes.toList()),
+        serviceCodes = source.serviceCodes.toList(),
         deliveryNote = dev.buijs.fabrio.http.wire.Presence.of(source.note),
         legacyReference = mapping.legacyReferenceToDto(source),
     )
