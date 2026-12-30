@@ -191,7 +191,8 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
@@ -305,7 +306,8 @@
             "type": "string"
           },
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "code": {
             "type": "string"
@@ -336,7 +338,8 @@
         ],
         "properties": {
           "count": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

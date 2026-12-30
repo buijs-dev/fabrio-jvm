@@ -16,6 +16,7 @@ types:
       id: {type: ThingId}
       colour: {type: Colour}
       note: {type: string, nullable: true, maxLength: 280}
+      code: {type: string, nullable: true, pattern: "^[A-Z]+$"}
       price: {type: Amount, nullable: true}
       tags: {type: "list<string?>"}
       counts: {type: "map<Colour, int32>"}
@@ -47,8 +48,12 @@ shapes:
       note: {role: caller, maxLength: 100}
       parent: {role: caller, as: identity}
       parts: {role: caller, as: command, shape: CreatePart}
+      tags: {role: caller}
+      counts: {role: caller}
+      code: {role: caller, pattern: "^[A-Z]{3}$"}
   CreatePart:
     source: Part
     command: create
     properties:
       id: {role: application, provider: newPartId}
+      at: {role: caller}

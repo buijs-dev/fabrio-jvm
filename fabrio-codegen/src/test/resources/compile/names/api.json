@@ -1,0 +1,104 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "names",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Box": {
+        "type": "object",
+        "required": [
+          "object",
+          "in",
+          "is",
+          "grid",
+          "pin",
+          "pins",
+          "maybe",
+          "counts",
+          "slots"
+        ],
+        "properties": {
+          "object": {
+            "type": "string"
+          },
+          "in": {
+            "type": "string"
+          },
+          "is": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "grid": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "pin": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Pin"
+              }
+            ],
+            "description": "OpenAPI 3.0 writes a reference with keywords next to it so."
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Pin"
+                }
+              ]
+            }
+          },
+          "maybe": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Pin"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "counts": {
+            "type": "array",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "Pin": {
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # capabilities: domain.entity, pagination: cursor, query.pagination.cursor
 # Query fields of every scalar type that can be one, each with the operators its order allows (query, Values per
-# type): ordering on time and duration, exact equality on float64, equality only on period.
+# type): ordering on localTime and duration, exact equality on float64, equality only on period.
 rialto: "1.0.0"
 info: {name: list-temporal, version: 1.0.0}
 types:
@@ -9,7 +9,7 @@ types:
     identity: [id]
     properties:
       id: {type: uuid}
-      opens: {type: time}
+      opens: {type: localTime}
       starts: {type: localDateTime}
       booked: {type: offsetDateTime}
       local: {type: zonedDateTime}

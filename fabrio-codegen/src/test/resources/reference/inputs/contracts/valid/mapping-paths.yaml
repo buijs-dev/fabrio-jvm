@@ -58,14 +58,14 @@ mappings:
   target: CreateMatch
   direction: toTarget
   properties:
-    loadout.attributes: {from: loadoutAttributes}
+    loadout.attributes: {source: loadoutAttributes}
 - source: api#/components/schemas/Match
   target: Match
   direction: both
   properties:
-    loadout.attributes: {from: loadoutAttributes}
+    loadout.attributes: {source: loadoutAttributes}
 - source: api#/components/schemas/Match
   target: MatchView
   direction: toSource
   properties:
-    loadout.attributes: {from: loadoutAttributes}
+    loadout.attributes: {source: loadoutAttributes}

@@ -14,22 +14,18 @@
 package dev.buijs.fabrio.codegen.ir
 
 import dev.buijs.fabrio.codegen.frontend.ContractFrontend
-import dev.buijs.fabrio.codegen.frontend.ContractLoadException
+import dev.buijs.fabrio.codegen.frontend.validContract
 import dev.buijs.fabrio.codegen.reference.Reference
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.catchThrowableOfType
 import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
-import kotlin.io.path.writeText
 
-/** The IR of the reference contracts: every section, and the references of the shipment example resolved. */
+/** Tests the IR of the reference contracts, with every section and the references of the shipment example resolved. */
 class ContractIrTest {
     private val shipment: ContractIr by lazy {
-        ContractFrontend.load(Reference.cases.single { it.name == "example-shipment" }.contract)
+        ContractFrontend.build(validContract(Reference.cases.single { it.name == "example-shipment" }.contract))
     }
 
     @TestFactory
@@ -37,7 +33,7 @@ class ContractIrTest {
         Reference.cases.map { case ->
             DynamicTest.dynamicTest(case.name) {
                 // when
-                val ir = ContractFrontend.load(case.contract)
+                val ir = ContractFrontend.build(validContract(case.contract))
 
                 // then
                 val contract = ir.contract
@@ -81,7 +77,10 @@ class ContractIrTest {
         // then
         val types = entity.properties.values.map { it.type }
         val named = types.flatMap { it.named() }.map { it.name }
-        val entities = shipment.typesOf<TypeIr.Entity>().map { it.name }
+        val entities =
+            shipment.types.values
+                .filterIsInstance<TypeIr.Entity>()
+                .map { it.name }
         assertThat(recipient.variants).containsExactly(
             entry("person", TypeRef.Named("PersonRecipient", TypeKind.VALUE)),
             entry("company", TypeRef.Named("CompanyRecipient", TypeKind.VALUE)),
@@ -100,9 +99,9 @@ class ContractIrTest {
         val warehouseKey = shipment.auth?.apiKeySchemes?.getValue("warehouseKey")
 
         // then
-        val zones = rateSheet.tables.getValue("db#rate_sheet_zone").table
-        assertThat(rateSheet.table.table.name).isEqualTo("rate_sheet")
-        assertThat(rateSheet.tables.keys).containsExactly("db#rate_sheet_zone")
+        val zones = rateSheet.referencedTables.getValue("db#rate_sheet_zone").table
+        assertThat(rateSheet.mainTable.table.name).isEqualTo("rate_sheet")
+        assertThat(rateSheet.referencedTables.keys).containsExactly("db#rate_sheet_zone")
         assertThat(zones.columns).containsKeys("sheet_id", "zone_id")
 
         assertThat(approved.channel.source).isEqualTo("events")
@@ -116,24 +115,5 @@ class ContractIrTest {
 
         assertThat(warehouseKey?.element?.path("type")?.asString()).isEqualTo("apiKey")
         assertThat(shipment.source("db")).isInstanceOf(SourceIr.Sql::class.java)
-    }
-
-    @Test
-    fun `an invalid contract is not read into an IR`(
-        @TempDir
-        directory: Path,
-    ) {
-        // given
-        val contract = directory.resolve("broken.rialto.yaml")
-        contract.writeText(
-            "rialto: 1.0.0\ninfo: {name: broken, version: 1.0.0}\n" +
-                "types:\n  A: {kind: value, properties: {b: {type: Missing}}}\n",
-        )
-
-        // when
-        val error = catchThrowableOfType(ContractLoadException::class.java) { ContractFrontend.load(contract) }
-
-        // then
-        assertThat(error.diagnostics).isNotEmpty()
     }
 }

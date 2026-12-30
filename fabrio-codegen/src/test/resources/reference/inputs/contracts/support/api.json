@@ -14,7 +14,7 @@
       },
       "Problem": {
         "type": "object",
-        "properties": {"type": {"type": "string"}, "title": {"type": "string"}, "status": {"type": "integer"}}
+        "properties": {"type": {"type": "string"}, "title": {"type": "string"}, "status": {"type": "integer", "format": "int32"}}
       }
     }
   },
@@ -23,7 +23,7 @@
       "get": {
         "operationId": "listThings",
         "security": [{"bearer": ["things:read"]}],
-        "parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer"}}],
+        "parameters": [{"name": "limit", "in": "query", "schema": {"type": "integer", "format": "int32"}}],
         "responses": {
           "200": {"description": "Things", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Page"}}}},
           "400": {"description": "Invalid", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}

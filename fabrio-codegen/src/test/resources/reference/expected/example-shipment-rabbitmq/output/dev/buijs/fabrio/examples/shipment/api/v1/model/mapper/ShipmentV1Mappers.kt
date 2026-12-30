@@ -4,14 +4,13 @@
 package dev.buijs.fabrio.examples.shipment.api.v1.model.mapper
 
 /** The fields of [dev.buijs.fabrio.examples.shipment.api.v1.model.ShipmentV1] the application maps itself (`customMappings`). */
-internal interface ShipmentV1Mapping : dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.TrackingScanV1Mapping {
-
-    fun stateToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): dev.buijs.fabrio.examples.shipment.api.v1.model.StatusV1
+internal interface ShipmentV1Mapping {
 
     fun labelToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): kotlin.String
 
     fun legacyReferenceToDto(source: dev.buijs.fabrio.examples.shipment.domain.Shipment): kotlin.String
 }
+
 /** Maps this [dev.buijs.fabrio.examples.shipment.domain.Shipment] to the API model [dev.buijs.fabrio.examples.shipment.api.v1.model.ShipmentV1]. */
 internal fun dev.buijs.fabrio.examples.shipment.domain.Shipment.toShipmentV1(mapping: dev.buijs.fabrio.examples.shipment.api.v1.model.mapper.ShipmentV1Mapping): dev.buijs.fabrio.examples.shipment.api.v1.model.ShipmentV1 {
     val source = this
@@ -19,7 +18,7 @@ internal fun dev.buijs.fabrio.examples.shipment.domain.Shipment.toShipmentV1(map
         id = source.id.value,
         expectedDelivery = dev.buijs.fabrio.http.wire.Presence.of(source.expectedDelivery),
         destination = source.destination.toAddressV1(),
-        state = mapping.stateToDto(source),
+        state = dev.buijs.fabrio.mapping.Converters.enumByName<dev.buijs.fabrio.examples.shipment.api.v1.model.StatusV1>(source.state, "Shipment.state (mapping Shipment -> Shipment, toDto)"),
         lines = source.lines.map { it.toShipmentLineV1() },
         lineCount = source.lineCount,
         warehouse = dev.buijs.fabrio.http.wire.Presence.of(source.warehouse?.let { it.value }),
@@ -28,11 +27,11 @@ internal fun dev.buijs.fabrio.examples.shipment.domain.Shipment.toShipmentV1(map
         approvedBy = dev.buijs.fabrio.http.wire.Presence.of(source.approvedBy),
         label = mapping.labelToDto(source),
         tags = source.tags.map { it.toTagV1() },
-        scans = source.scans.map { it.toTrackingScanV1(mapping) },
+        scans = source.scans.map { it.toTrackingScanV1() },
         packages = source.packages.map { it.toShipmentPackageV1() },
         customsDeclaration = dev.buijs.fabrio.http.wire.Presence.of(source.customsDeclaration?.let { it.toCustomsDeclarationV1() }),
         handlingUnit = dev.buijs.fabrio.http.wire.Presence.of(source.handlingUnit?.let { it.toHandlingUnitV1() }),
-        serviceCodes = dev.buijs.fabrio.http.wire.Presence.of(source.serviceCodes.toList()),
+        serviceCodes = source.serviceCodes.toList(),
         legacyReference = mapping.legacyReferenceToDto(source),
         note = dev.buijs.fabrio.http.wire.Presence.of(source.note),
     )

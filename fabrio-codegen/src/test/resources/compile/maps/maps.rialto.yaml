@@ -1,0 +1,26 @@
+# Maps with each kind of key, which is text on the wire (K2.12): an enum, a uuid, a date, an int32 with the duplicate
+# policy keepFirst and a string; values that convert, may be null, and are nested models (M3.13, M4.4, M4.5).
+rialto: "1.0.0"
+info: {name: maps, version: 1.0.0}
+sources:
+  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}
+types:
+  Colour: {kind: enum, members: [red, blue]}
+  Line: {kind: value, properties: {qty: {type: int32}}}
+  Tally:
+    kind: value
+    properties:
+      byColour: {type: 'map<Colour, int32>'}
+      byId: {type: 'map<uuid, string>'}
+      byDay: {type: 'map<date, string?>'}
+      byCount: {type: 'map<int32, string>'}
+      byName: {type: 'map<string, string>'}
+      lines: {type: 'map<string, Line>'}
+      maybe: {type: 'map<string, Line?>'}
+mappings:
+  - source: api#/components/schemas/Tally
+    target: Tally
+    direction: both
+    properties:
+      byCount: {onDuplicate: keepFirst}
+  - {source: api#/components/schemas/Line, target: Line, direction: both}

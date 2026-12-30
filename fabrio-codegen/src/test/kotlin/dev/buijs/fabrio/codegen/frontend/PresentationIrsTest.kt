@@ -16,7 +16,7 @@ package dev.buijs.fabrio.codegen.frontend
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The views and the navigation of the IR, built in `PresentationIrs.kt`. */
+/** Tests the views and the navigation of the IR. */
 class PresentationIrsTest : FrontendFixture() {
     @Test
     fun `views name every operation they use, once, in order`() {

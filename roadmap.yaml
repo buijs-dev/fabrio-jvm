@@ -1,0 +1,41 @@
+# What fabrio-jvm does in each slice on the way to 1.0.0.
+# The roadmap at https://rialto.buijs.dev/roadmap/ is built from this file on develop.
+# The slices and their names are in roadmap-slices.yaml of rialto-spec.
+#
+# The status is planned, in-progress or done. The first pull request of a slice sets in-progress,
+# and the pull request that finishes the slice in this repository sets done.
+# A slice that does not touch this repository is left out.
+slices:
+  "0":
+    status: done
+    summary: "the build, `ContractIr`, passes, emitters, the pipeline and the safety net"
+  "1":
+    status: done
+    summary: "types, value objects, unions, mappers"
+  "2":
+    status: planned
+    summary: "wire models, resources, problem details, generating from Gradle"
+  "3":
+    status: planned
+    summary: "statements, row mapping, migration checks"
+  "3a":
+    status: planned
+    summary: "the migration reader of rialto-jvm instead of its own"
+  "4":
+    status: planned
+    summary: "filter, sort, pagination, count"
+  "5":
+    status: planned
+    summary: "create, update, delete, transitions, idempotency"
+  "6":
+    status: planned
+    summary: "principals, policies, API keys, `via`"
+  "7":
+    status: planned
+    summary: "outbox, transport, SSE"
+  "9":
+    status: planned
+    summary: "several API versions"
+  "10":
+    status: planned
+    summary: "the generator protocol, claims"

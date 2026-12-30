@@ -4,7 +4,7 @@
 package dev.buijs.fabrio.examples.shipment.api.v2.model.mapper
 
 /** Maps this API model [dev.buijs.fabrio.examples.shipment.api.v2.model.RecipientV2] to the domain union [dev.buijs.fabrio.examples.shipment.domain.Recipient] by its variant. */
-fun dev.buijs.fabrio.examples.shipment.api.v2.model.RecipientV2.toRecipient(): dev.buijs.fabrio.examples.shipment.domain.Recipient =
+internal fun dev.buijs.fabrio.examples.shipment.api.v2.model.RecipientV2.toRecipient(): dev.buijs.fabrio.examples.shipment.domain.Recipient =
     when (this) {
         is dev.buijs.fabrio.examples.shipment.api.v2.model.PersonRecipientV2 -> this.toPersonRecipient()
         is dev.buijs.fabrio.examples.shipment.api.v2.model.CompanyRecipientV2 -> this.toCompanyRecipient()
@@ -12,7 +12,7 @@ fun dev.buijs.fabrio.examples.shipment.api.v2.model.RecipientV2.toRecipient(): d
     }
 
 /** Maps this domain union [dev.buijs.fabrio.examples.shipment.domain.Recipient] to the API model [dev.buijs.fabrio.examples.shipment.api.v2.model.RecipientV2] by its variant. */
-fun dev.buijs.fabrio.examples.shipment.domain.Recipient.toRecipientV2(): dev.buijs.fabrio.examples.shipment.api.v2.model.RecipientV2 =
+internal fun dev.buijs.fabrio.examples.shipment.domain.Recipient.toRecipientV2(): dev.buijs.fabrio.examples.shipment.api.v2.model.RecipientV2 =
     when (this) {
         is dev.buijs.fabrio.examples.shipment.domain.PersonRecipient -> this.toPersonRecipientV2()
         is dev.buijs.fabrio.examples.shipment.domain.CompanyRecipient -> this.toCompanyRecipientV2()

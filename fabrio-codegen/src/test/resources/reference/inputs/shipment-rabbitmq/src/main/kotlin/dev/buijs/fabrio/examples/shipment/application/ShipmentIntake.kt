@@ -5,8 +5,8 @@ import dev.buijs.fabrio.examples.shipment.domain.CompanyRecipient
 import dev.buijs.fabrio.examples.shipment.domain.CreateShipmentCommand
 import dev.buijs.fabrio.examples.shipment.domain.PersonRecipient
 import dev.buijs.fabrio.http.problem.ApplicationProblemException
-import dev.buijs.fabrio.http.problem.FieldError
 import dev.buijs.fabrio.security.quarkus.CurrentTenant
+import dev.buijs.fabrio.validation.api.FieldError
 import io.smallrye.config.ConfigMapping
 import jakarta.enterprise.context.ApplicationScoped
 import java.util.Optional
@@ -47,7 +47,7 @@ internal class ShipmentIntake(
             throw ApplicationProblemException(
                 ShipmentErrorCode.INVALID_RECIPIENT,
                 "The carrier does not deliver to this recipient",
-                listOf(FieldError.body(listOf("recipient"), ShipmentErrorCode.INVALID_RECIPIENT)),
+                listOf(FieldError("recipient", ShipmentErrorCode.INVALID_RECIPIENT.code)),
             )
         }
     }

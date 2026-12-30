@@ -12,7 +12,6 @@
 */
 package dev.buijs.fabrio.examples.shipment.domain
 
-
 /**
  * Implement this interface as one application CDI bean (@ApplicationScoped).
  * A missing implementation fails the Quarkus build: unsatisfied dependency.

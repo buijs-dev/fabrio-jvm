@@ -1,0 +1,72 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "converters",
+    "version": "1.0.0"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Stamp": {
+        "type": "object",
+        "required": [
+          "required",
+          "all",
+          "unique",
+          "each"
+        ],
+        "properties": {
+          "skipped": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "required": {
+            "type": "string"
+          },
+          "passed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "all": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unique": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "each": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PatchNote": {
+        "type": "object",
+        "required": [
+          "at",
+          "seen"
+        ],
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "seen": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@ package dev.buijs.fabrio.examples.shipment.domain
 
 import dev.buijs.fabrio.examples.shipment.contract.ShipmentErrorCode
 import dev.buijs.fabrio.http.problem.ApplicationProblemException
-import dev.buijs.fabrio.http.problem.FieldError
+import dev.buijs.fabrio.validation.api.FieldError
 
 /**
  * The authored invariants the contract names (`invariant: Address.nonBlank`, D3.2). A value that
@@ -31,7 +31,7 @@ internal object Invariants {
         value: String,
     ): FieldError? =
         if (value.isBlank()) {
-            FieldError.body(listOf("destination", property), ShipmentErrorCode.BLANK)
+            FieldError(listOf("destination", property), ShipmentErrorCode.BLANK.code)
         } else {
             null
         }

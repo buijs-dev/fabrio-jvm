@@ -8,6 +8,7 @@ internal interface CreateShipmentV2Mapping {
 
     fun tagsToTarget(source: dev.buijs.fabrio.examples.shipment.api.v2.model.CreateShipmentV2): kotlin.collections.List<java.util.UUID>
 }
+
 /** Maps this API model [dev.buijs.fabrio.examples.shipment.api.v2.model.CreateShipmentV2] to the domain class [dev.buijs.fabrio.examples.shipment.domain.CreateShipmentCommand]. */
 internal fun dev.buijs.fabrio.examples.shipment.api.v2.model.CreateShipmentV2.toCreateShipmentCommand(mapping: dev.buijs.fabrio.examples.shipment.api.v2.model.mapper.CreateShipmentV2Mapping): dev.buijs.fabrio.examples.shipment.domain.CreateShipmentCommand =
     dev.buijs.fabrio.examples.shipment.domain.CreateShipmentCommand(

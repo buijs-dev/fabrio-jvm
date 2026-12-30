@@ -55,7 +55,8 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32"
             }
           }
         ],
@@ -102,7 +103,8 @@
             "name": "limit",
             "in": "query",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "format": "int32"
             }
           },
           {
@@ -204,7 +206,8 @@
                   "type": "object",
                   "properties": {
                     "count": {
-                      "type": "integer"
+                      "type": "integer",
+                      "format": "int32"
                     }
                   }
                 }
@@ -335,7 +338,8 @@
                   "type": "array",
                   "maxItems": 10,
                   "items": {
-                    "type": "integer"
+                    "type": "integer",
+                    "format": "int32"
                   }
                 }
               }
@@ -439,10 +443,12 @@
         "type": "object",
         "properties": {
           "index": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "value": {
             "$ref": "#/components/schemas/Club"

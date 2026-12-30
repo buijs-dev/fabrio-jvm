@@ -216,8 +216,8 @@ internal class ShipmentsV2Resource(
                     when (decideShipmentV2.decision?.value) {
                         "approve" -> ShipmentTransition.APPROVE
                         "reject" -> ShipmentTransition.REJECT
-                        null -> throw dev.buijs.fabrio.http.problem.ProblemException(dev.buijs.fabrio.http.problem.Problems.validation(listOf(dev.buijs.fabrio.http.problem.FieldError.body(listOf("decision"), dev.buijs.fabrio.http.problem.StandardCode.REQUIRED))))
-                        else -> throw dev.buijs.fabrio.http.problem.ProblemException(dev.buijs.fabrio.http.problem.Problems.validation(listOf(dev.buijs.fabrio.http.problem.FieldError.body(listOf("decision"), dev.buijs.fabrio.http.problem.StandardCode.ENUM))))
+                        null -> throw dev.buijs.fabrio.http.problem.ProblemException(dev.buijs.fabrio.http.problem.Problems.validation(listOf(dev.buijs.fabrio.validation.api.FieldError("decision", dev.buijs.fabrio.http.problem.StandardCode.REQUIRED.code))))
+                        else -> throw dev.buijs.fabrio.http.problem.ProblemException(dev.buijs.fabrio.http.problem.Problems.validation(listOf(dev.buijs.fabrio.validation.api.FieldError("decision", dev.buijs.fabrio.http.problem.StandardCode.ENUM.code))))
                     }
                 val result = delegate.decideShipment(ifMatch.removeSurrounding("\""), ShipmentId(shipmentId), decideShipmentV2.toUpdateShipment(), transition, DecideShipmentRuleEvents(contractEvents, transition.rule))
                 if (result == null) {

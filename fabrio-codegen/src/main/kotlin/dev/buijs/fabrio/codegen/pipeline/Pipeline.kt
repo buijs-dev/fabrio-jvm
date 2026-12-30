@@ -13,21 +13,34 @@
 
 package dev.buijs.fabrio.codegen.pipeline
 
+import dev.buijs.fabrio.codegen.api.GeneratedFile
+import dev.buijs.fabrio.codegen.api.PipelineResult
+import dev.buijs.fabrio.codegen.api.hasErrors
 import dev.buijs.fabrio.codegen.frontend.ContractFrontend
 import dev.buijs.fabrio.codegen.ir.ContractIr
-import dev.buijs.rialto.core.diagnostics.Diagnostic
-import java.nio.file.Path
+import dev.buijs.rialto.core.contract.api.ValidContract
 
 /**
- * One rule of what Fabrio can generate: it reads the [ContractIr] and reports, through [Reporter.report], an error
- * for a contract that Fabrio rejects (`RIALTO-G…`) rather than throwing, which is a failure of Fabrio itself
- * (C5.11). Checks depend on nothing but the IR, so every check runs and a rejected contract comes back with all
- * its errors at once; the passes run only on a contract no check rejected.
+ * Checks whether Fabrio can generate a contract, before any code is generated.
+ *
+ * A check reads the [ContractIr] and reports an error for each part that Fabrio cannot generate. Such an error has a
+ * code that starts with `RIALTO-G`, and it rejects the contract.
+ *
+ * **All checks run.** A check does not use the result of another check. The author of a contract therefore sees the
+ * errors of all checks at once.
+ *
+ * **Exceptions.** A check does not throw for a mistake in the contract or in the options of the build. An exception
+ * means that the run itself failed because of a bug in Fabrio or rialto-core (C5.11).
  */
-interface Check {
-    /** A unique name, for messages: `<profile>.<what>`. */
+internal interface Check {
+    /**
+     * The name of this check in diagnostics, which no other check may have.
+     *
+     * It has the form `<profile>.<what>`, such as `mapping.support`. A check that belongs to no profile has no prefix.
+     */
     val name: String
 
+    /** Checks [ir] and reports what it finds to [reporter]. */
     fun check(
         ir: ContractIr,
         reporter: Reporter,
@@ -35,30 +48,50 @@ interface Check {
 }
 
 /**
- * One step of the meaning of a profile: it reads the [ContractIr], and what earlier passes
- * contributed, and contributes what the emitters need. A pass never changes the IR and writes
- * no files. It runs on a contract that no [Check] rejected; what Fabrio cannot generate is a check's to reject.
- * An error a pass still reports through [ContributionWriter.report] stops the run: no later pass runs, so a pass
- * may rely on what the passes before it contributed.
+ * Works out one part of what Fabrio generates, such as the mappers.
+ *
+ * A pass reads the [ContractIr] and the contributions of earlier passes. It stores its own result as a contribution,
+ * for later passes and the emitters. A pass must not change the IR, and it writes no files.
+ *
+ * **Errors.** A pass only runs when no [Check] rejected the contract. It can still report an error itself, for a
+ * problem that only shows while it works. No later pass and no emitter runs after that.
  */
-interface Pass {
-    /** A unique name, for messages: `<profile>.<what>`. */
+internal interface Pass {
+    /**
+     * The name of this pass in messages, which no other pass may have.
+     *
+     * It has the form `<profile>.<what>`, such as `mapping.mappers`.
+     */
     val name: String
 
-    /** The Rialto capabilities this pass implements, such as `domain.entity` (see Terminology in the core spec). */
+    /**
+     * The Rialto capabilities that this pass implements, such as `domain.entity`.
+     *
+     * A capability is an optional part of a profile. The set is empty when the pass implements none.
+     */
     val capabilities: Set<String>
 
+    /** Reads [ir] and stores the result of this pass in [contributions]. */
     fun contribute(
         ir: ContractIr,
         contributions: ContributionWriter,
     )
 }
 
-/** Turns the IR and the contributions into files. An emitter decides nothing a pass could decide. */
-interface Emitter {
-    /** A unique name, for messages. */
+/**
+ * Turns the contributions of the passes into the text of the generated files.
+ *
+ * An emitter only formats. A decision about what to generate belongs in a [Pass].
+ */
+internal interface Emitter {
+    /**
+     * The name of this emitter in messages, which no other emitter may have.
+     *
+     * It has the form `<profile>.<what>`, such as `mapping.mappers`.
+     */
     val name: String
 
+    /** Returns the files that this emitter generates from [ir] and [contributions], without writing them to disk. */
     fun emit(
         ir: ContractIr,
         contributions: Contributions,
@@ -66,89 +99,48 @@ interface Emitter {
 }
 
 /**
- * One generated file: a path relative to the output root, with `/` as separator, and its text, written as UTF-8.
- * The path is relative on every platform: no leading `/`, no drive (`C:`), no `\\` and no NUL.
+ * Generates files for a contract by running [checks], [passes] and [emitters], in that order.
+ *
+ * 1. Every check runs, also when an earlier check reported an error.
+ * 2. The passes run in the given order, until one of them reports an error.
+ * 3. The emitters run in the given order.
+ *
+ * An error rejects the contract, and the steps after it do not run. The result then has the errors and no files. A
+ * warning does not stop the run.
  */
-data class GeneratedFile(
-    val path: String,
-    val content: String,
-) {
-    init {
-        require(isRelative(path)) { "Not a relative path with '/': '$path'" }
-
-        require(path.split('/').none { it in NOT_SEGMENTS }) { "Not a normalized path: '$path'" }
-    }
-
-    /** The content as written. */
-    val bytes: ByteArray
-        get() = content.toByteArray(Charsets.UTF_8)
-
-    override fun toString(): String = path
-
-    private companion object {
-        val DRIVE = Regex("^[A-Za-z]:")
-
-        /** The characters no path may hold: the separator of Windows, and NUL. */
-        const val FORBIDDEN = "\\\u0000"
-
-        /** The segments of a path that is not normalized: an empty one (`a//b`), `.` and `..`. */
-        val NOT_SEGMENTS = setOf("", ".", "..")
-
-        fun isRelative(path: String): Boolean =
-            when {
-                path.isEmpty() -> false
-                path.startsWith('/') -> false
-                DRIVE.containsMatchIn(path) -> false
-                else -> path.none { it in FORBIDDEN }
-            }
-    }
-}
-
-/**
- * The result of one run: the files, sorted by path, what the passes contributed, and every finding of the checks
- * and passes. A rejected run has no files (C5.5).
- */
-data class PipelineResult(
-    val files: List<GeneratedFile>,
-    val contributions: Contributions,
-    /** The warnings of validation. */
-    val warnings: List<Diagnostic>,
-    /** What the checks and then the passes reported, in order. */
-    val diagnostics: List<GenerationDiagnostic>,
-) {
-    /** Whether a check or a pass rejected the contract. */
-    val rejected: Boolean
-        get() = diagnostics.hasErrors()
-
-    init {
-        require(!rejected || files.isEmpty()) { "A rejected run has no files" }
-    }
-}
-
-/**
- * The frontend, the checks, the passes and the emitters: contract → [ContractIr] → checks → passes → emitters →
- * files. Every check runs; when one reported an error, the contract is rejected with all their errors and nothing
- * else runs. Otherwise, the passes run in the order given, then the emitters; a pass that reports an error stops
- * the run as well. A run with the same contract always gives the same files in the same order.
- */
-class Pipeline(
+internal class Pipeline(
     val checks: List<Check> = emptyList(),
     val passes: List<Pass> = emptyList(),
     val emitters: List<Emitter> = emptyList(),
 ) {
+    /** Creates a pipeline that runs [checks] first, and then the checks, passes and emitters of [features] in order. */
+    internal constructor(
+        features: List<Feature>,
+        checks: List<Check>,
+    ) : this(
+        checks = checks + features.flatMap { it.checks },
+        passes = features.flatMap { it.passes },
+        emitters = features.flatMap { it.emitters },
+    )
+
     init {
         requireUnique("checks", checks.map { it.name })
         requireUnique("passes", passes.map { it.name })
         requireUnique("emitters", emitters.map { it.name })
     }
 
-    /** The capabilities of every pass, sorted. */
+    /** The capabilities that the passes implement together, in alphabetical order. */
     val capabilities: Set<String>
         get() = passes.flatMap { it.capabilities }.toSortedSet()
 
-    /** Reads, validates and generates the contract at [contract]. */
-    fun run(contract: Path): PipelineResult = run(ContractFrontend.load(contract))
+    /** Builds the [ContractIr] of [contract] and runs the pipeline on it. */
+    fun run(contract: ValidContract): PipelineResult = run(ContractFrontend.build(contract))
 
+    /**
+     * Runs the pipeline on [ir] and returns the files, sorted by path, with all findings.
+     *
+     * @throws IllegalStateException if two generated files have the same path
+     */
     fun run(ir: ContractIr): PipelineResult {
         val store = ContributionStore(ir.document)
         checks.forEach { check -> check.check(ir, store.reporter(check.name)) }
@@ -167,10 +159,14 @@ class Pipeline(
                 emit(ir, store)
             }
 
-        return PipelineResult(files, store, ir.warnings, store.diagnostics)
+        return PipelineResult(files, store, store.diagnostics)
     }
 
-    /** The files of every emitter, sorted by path; two emitters may not write the same path. */
+    /**
+     * Returns the files of every emitter, sorted by path.
+     *
+     * @throws IllegalStateException if two files have the same path, also when one emitter returns both
+     */
     private fun emit(
         ir: ContractIr,
         contributions: Contributions,
@@ -190,13 +186,12 @@ class Pipeline(
 
     companion object {
         /**
-         * Fabrio's checks, passes and emitters, each given the [options] it needs. Each slice adds the checks and
-         * passes of its profile and the emitters of its files (see docs/architecture.md); slice 0 has none yet.
+         * Checks that all [names] are different.
+         *
+         * [kind] says in the message what the names belong to, such as `passes`.
+         *
+         * @throws IllegalStateException if a name occurs more than once
          */
-        @Suppress("UNUSED_PARAMETER")
-        fun fabrio(options: FabrioOptions): Pipeline = Pipeline()
-
-        /** Fails on the first name of [names] that occurs twice: the [kind] (`passes`, ...) are told apart by name. */
         private fun requireUnique(
             kind: String,
             names: List<String>,

@@ -2,7 +2,13 @@ name: CI
 
 # Builds and tests every module with the style check, and builds the site. The safety net
 # (ReferenceOutputTest) runs with the tests; its reference output is committed, so CI needs no
-# other repository. rialto-core and the style plugin (dev.buijs.kotlin-style) come from the snapshots on Repsy.
+# other repository. rialto-core comes from the snapshots on Repsy, and the convention plugins
+# (dev.buijs.conventions.settings, dev.buijs.kotlin-style) from the releases there.
+# The build job uploads the coverage report of every test, which `check` writes, to Codecov. On develop the -SNAPSHOT
+# version of every published module is then published to Repsy, only when every other job passed.
+#
+# A new push to a pull request cancels its running CI. On develop runs wait for each other instead, so an older snapshot
+# never replaces a newer one.
 on:
   push:
     branches: [ main, develop ]
@@ -13,6 +19,10 @@ permissions:
   contents: read
   packages: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,7 +30,7 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Java & Gradle
         uses: buijs-dev/ci-templates/.github/actions/setup-java@main
@@ -28,7 +38,17 @@ jobs:
           root-dir: .
 
       - name: Build and test
-        run: ./gradlew build kotlinStyleCheck --stacktrace
+        # Not `build`: it formats the sources first, and the style check must see them as they were committed.
+        run: ./gradlew assemble check kotlinStyleCheck --stacktrace
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: build/reports/kover/report.xml
+          # Only the combined report: the search also finds the report of each module and other files named coverage.
+          disable_search: true
+          fail_ci_if_error: true
 
       - name: Reference coverage
         if: always()
@@ -41,10 +61,10 @@ jobs:
         working-directory: site
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version-file: site/.nvmrc
           cache: npm
@@ -60,3 +80,11 @@ jobs:
 
       - name: Build and check the links
         run: npm run build
+
+  snapshot:
+    needs: [ build, site ]
+    if: github.ref == 'refs/heads/develop'
+    uses: buijs-dev/ci-templates/.github/workflows/publish-snapshot.yml@main
+    with:
+      root-dir: ${{ vars.ROOT_DIR || '.' }}
+    secrets: inherit
