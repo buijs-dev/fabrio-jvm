@@ -69,7 +69,7 @@ The message says which mapping and field it is about.
 
 | Cause | How to fix it |
 |---|---|
-| A field gets no value, because the schema has no property for it | Name the wire property with `source`, make the field nullable, or use `custom: true` |
+| A field gets no value, because the mapping names no property of the schema for it | Name the wire property with `source`, make the field nullable, or use `custom: true` |
 | The wire only has the identity, but your own class holds the whole entity | Use a `converter` or `custom: true` |
 | A mapping between two schemas | Map each schema to a contract type |
 | A type or shape with a `binary` property | Not possible yet |
@@ -103,9 +103,10 @@ other. A model that only holds itself is no problem.
 A name in the OpenAPI document gives no valid name in Kotlin, or two names give the same one. For example, `order-item`
 and `order_item` both give the class `OrderItem`.
 
-Change one of the names in the OpenAPI document.
+For a property, choose another name with the option `nameMappings`, such as `nameMappings=line_1=lineOne`. Otherwise
+change one of the names in the OpenAPI document.
 [What if two names become the same?](internals/domain-classes.md#what-if-two-names-become-the-same) lists every case. A
-way to choose the Kotlin name yourself comes in slice 2.
+way to choose the Kotlin name of a schema comes in slice 2.
 
 ## RIALTO-G013: variants that look the same
 
@@ -114,6 +115,7 @@ A mapper has to know which variant of a union it has, or which discriminator to 
 | Cause | How to fix it |
 |---|---|
 | Two unions toward the wire give one variant another discriminator value | Use the same value in both unions |
+| A mapping names a discriminator of the contract for which two unions give another value | Map one of the unions toward the wire, or use the same value in both |
 | A variant maps toward the wire, but no union toward the wire says which of several values to write | Map one of the unions toward the wire too |
 | Two discriminator values have the same schema but give two variants | Give each variant a schema of its own |
 
@@ -126,6 +128,7 @@ The mistake is in the options of the build and not in the contract. The message 
 | Options for an API source that the contract does not have, such as `shipmnt.modelPackage` | Correct the name of the source |
 | An OpenAPI source has no `apiPackage` or `modelPackage` | Set both, for every source or for this one |
 | A package is no valid name, such as `com..example` | Correct the package |
+| `nameMappings` names a property that no schema has | Write the name exactly as the OpenAPI document does |
 | The file of `typeIndex` does not exist or is not a type index | Run `rialtoExport`, or correct the path |
 
 ## Errors in the options themselves
@@ -134,4 +137,5 @@ Some options are wrong for every contract. They have no code and stop the build 
 the contract:
 
 - **An unknown option**, such as `apiPakage`.
+- **A value that Fabrio cannot read**, such as `propertyNaming=camel` or a pair in `nameMappings` without `=`.
 - **An option that needs another one.** For example, `typeIndex` needs a `domainPackage`.

@@ -35,8 +35,11 @@ mappings:
     properties:
       note: {source: order_note}
       status:
+        source: status
         members: {in-transit: in-transit, done: delivered}
         unknown: keep
+      weight: {source: weight}
+      tags: {source: tags}
 ```
 
 This gives two functions in `ParcelMappers.kt`. They are shortened here, because the generated code writes every name in
@@ -89,13 +92,43 @@ A type maps in the direction that its mapping declares, as far as Fabrio support
 
 An entity never comes from the wire, because a request becomes a command and not an entity.
 
+## Which name does a property get?
+
+An OpenAPI document may use names that Kotlin does not have, such as `first-name` or `address.city`. The contract writes
+such a name exactly as the document does (M2.12). The option `propertyNaming` decides the name in the wire model:
+
+| In the document | `camelCase` (default) | `snake_case` | `original` |
+|---|---|---|---|
+| `created_at` | `createdAt` | `created_at` | `created_at` |
+| `first-name` | `firstName` | `first_name` | `` `first-name` `` |
+| `address.city` | `addressCity` | `address_city` | rejected (`RIALTO-G012`) |
+| `$type` | `dollarType` | `dollar_type` | `` `$type` `` |
+| `@id` | `atId` | `at_id` | `` `@id` `` |
+| `2fa` | `_2fa` | `_2fa` | `` `2fa` `` |
+
+**The default follows OpenAPI Generator.** A `.`, `-`, `/`, `:`, space or bracket separates two words. Any other
+character gives its own name, so `$type` and `type` stay apart. There are two differences. OpenAPI Generator has no option
+for another strategy, and it leaves a name in capitals, such as `ID`, as it is.
+
+**`nameMappings` gives one property another name,** as the option of that name in OpenAPI Generator does:
+`nameMappings=$type=kind,address.city=town`. It wins over `propertyNaming`, and also decides the constant and the inline
+enum of the property. A name that no schema has is `RIALTO-G014`.
+
+**Two properties never share a name.** Fabrio rejects them with `RIALTO-G012`. A name mapping solves that.
+
+**In the code:** `WireNaming` makes the names, and `WireNameCheck` rejects the ones that do not work.
+
 ## Which wire property belongs to which field?
 
-A field gets the wire property with the name of its property in the contract, unless the mapping names another one. The
-name is the one in the OpenAPI document, such as `order_note`. The Kotlin name `orderNote` of the wire model does not
-count.
+A field gets the wire property that the mapping names. An equal name maps nothing: Rialto rejects a mapping that leaves a
+property unnamed (M2.11, `RIALTO-P025`). The name is the one in the OpenAPI document, such as `order_note`. The Kotlin
+name `orderNote` of the wire model does not count.
 
-**A field without a wire property.** What the field gets depends on the field:
+The same holds for the discriminator of a variant. A class of your own can hold it as a value, and then the mapping names
+it, such as `kind: {source: kind}`. Otherwise Fabrio rejects the mapping with `RIALTO-G009`. Rialto itself does not ask
+for that entry (M2.11).
+
+**A field that the mapping ignores.** What the field gets depends on the field:
 
 | Field | What it gets |
 |---|---|
@@ -106,7 +139,7 @@ count.
 An update that replaces the whole entity sets every field. It therefore needs a wire property for each field, also for
 one that may be null.
 
-**A wire property without a field.** An optional property stays absent, because the wire model keeps its default.
+**A wire property that the mapping ignores.** An optional property stays absent, because the wire model keeps its default.
 
 **A type without properties** is an object in Kotlin (`data object`). Its mapper returns that object.
 
@@ -118,7 +151,7 @@ Toward the domain, an identity is not enough to make an entity. Fabrio rejects t
 converter or a custom mapping makes the entity.
 
 **A command can use another name for its field.** A single reference that is sent `as: identity` becomes the field
-`customerId`, for example. It still gets the wire property `customer`.
+`customerId`, for example. The mapping names its property `customer`, not the field.
 
 **In the code:** `Mapping.arguments` decides what each field gets.
 
@@ -411,6 +444,10 @@ the schema leads to the union.
 
 **Your own value wins from the document.** If the mapping gives the discriminator property a value from a field, the
 document does not replace it. The value of a mapped union does.
+
+**A generated class has no discriminator.** If the mapping names it anyway, such as `type: {source: kind}`, the mapper
+writes the value that the union of the contract gives the variant. If two unions give it another value, Fabrio rejects the
+mapping with `RIALTO-G013`.
 
 **In the code:** `Discriminators` finds the value.
 

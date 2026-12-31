@@ -49,11 +49,13 @@
   ignored `members`, `fallback` and `unknown: keep`.
 - Names and texts of the contract and the spec give valid Kotlin, or are rejected: a property named after a hard keyword
   (`object`, `in`) is between backticks in the domain classes and the mappers, every string literal escapes quotes,
-  dollars, line breaks and other control characters, and a description with `*/` or `/*` keeps its KDoc closed. A
-  variant of two unions with one discriminator and one value holds the constant once. An enum member `companion` is
-  `RIALTO-G007`: the companion object that holds `of(wire)` has that name. A name with other characters, such as
-  `$schema`, is between backticks, and a property named after a package, such as `dev`, no longer hides it, also when the
+  dollars, line breaks and other control characters, and a description with `*/` or `/*` keeps its KDoc closed. An enum
+  member `companion` is
+  `RIALTO-G007`: the companion object that holds `of(wire)` has that name. A property named after a package, such as `dev`, no longer hides it, also when the
   mapping ignores it or does not name it.
+- The options `propertyNaming` (`camelCase`, `snake_case` or `original`) and `nameMappings` decide the Kotlin name of a
+  property of an OpenAPI schema, for every source or for one. By default a name is in camel case by the rules of OpenAPI
+  Generator: `address.city` is `addressCity`, and `$type` is `dollarType`.
 - `RIALTO-G012`: names of an OpenAPI document that give one name in Kotlin, or none, such as the schemas `order-item`
   and `order_item`. One of two constants was left out, or the code did not compile.
 - `RIALTO-G013`: variants of a union that a mapper cannot tell apart: one that two unions give another discriminator
@@ -166,15 +168,14 @@
 - Rialto now rejects a nested value or a union variant without a mapping of its own (M3.10, M4.1, `RIALTO-P050`,
   `RIALTO-P052`), so Fabrio no longer checks that itself. A union of entities mapped toward the domain only gives no
   file, as an entity does. The reference input `reference-or-create` maps `Score` with a mapping of its own.
-- A wire property maps to the contract property of the same name as the schema writes it, such as `order_note`;
-  before, a name with an underscore was left out toward the domain. A variant that holds its discriminator gets it
-  from the wire toward the domain. A union mapped only toward the domain leaves out the variants without a wire
+- A wire property maps to the contract property that the mapping names for it (M2.11), and by the name in the schema, such
+  as `order_note`. Equal names map nothing, also not for a discriminator that an authored variant holds. A union mapped only toward the domain leaves out the variants without a wire
   value. A union mapped from the contract toward a schema, and one without a discriminator mapping, map by variant.
 - Contract-first, with `domainPackage` and no `typeIndex`: `fabrio-codegen` generates the domain classes,
   `<domainPackage>.<Type>`. An entity, value object or projection is a `data class`, a single-value object a
   `@JvmInline value class`, a closed enum an `enum class` with `wire` and `of(wire)` (null for a value that is no
   member), an extensible enum a sealed interface with a `data object` per member and `Other`, and a union a sealed
-  interface that its variants implement with their discriminator value. A `relation: reference` holds the identity.
+  interface that its variants implement. The discriminator is only on the wire, not in these classes. A `relation: reference` holds the identity.
   - A value object, entity or projection checks its declarative constraints on construction and throws a
     `ValidationException` with a `FieldError` per failure; then it calls its authored invariant,
     `<Type>Invariants.<name>(this)`.

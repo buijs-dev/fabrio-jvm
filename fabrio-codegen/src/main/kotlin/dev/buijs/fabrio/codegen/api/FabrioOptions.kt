@@ -175,33 +175,20 @@ public data class FabrioOptions(
     private fun settingsFor(source: String): ApiSettings = (apiOverrides[source] ?: ApiSettings()).withDefaults(api)
 
     private fun packagesOf(settings: ApiSettings): Map<String, String?> =
-        mapOf(API_PACKAGE to settings.apiPackage, MODEL_PACKAGE to settings.modelPackage)
+        mapOf(
+            ApiSettingsReader.API_PACKAGE to settings.apiPackage,
+            ApiSettingsReader.MODEL_PACKAGE to settings.modelPackage,
+        )
 
     public companion object {
-        private const val API_PACKAGE = "apiPackage"
-        private const val MODEL_PACKAGE = "modelPackage"
-        private const val API_NAME_SUFFIX = "apiNameSuffix"
-        private const val MODEL_NAME_SUFFIX = "modelNameSuffix"
-        private const val BASE_PATH = "basePath"
-        private const val PROPERTY_NAMING = "propertyNaming"
-        private const val NAME_MAPPINGS = "nameMappings"
         private const val CONTRACT_PACKAGE = "contractPackage"
         private const val COLUMNS_PACKAGE = "columnsPackage"
         private const val DOMAIN_PACKAGE = "domainPackage"
         private const val TYPE_INDEX = "typeIndex"
         private const val SOURCES = "sources"
 
-        private val API_KEYS =
-            setOf(
-                API_PACKAGE,
-                MODEL_PACKAGE,
-                API_NAME_SUFFIX,
-                MODEL_NAME_SUFFIX,
-                BASE_PATH,
-                PROPERTY_NAMING,
-                NAME_MAPPINGS,
-            )
-        private val KEYS = API_KEYS + setOf(CONTRACT_PACKAGE, COLUMNS_PACKAGE, DOMAIN_PACKAGE, TYPE_INDEX, SOURCES)
+        private val KEYS =
+            ApiSettingsReader.KEYS + setOf(CONTRACT_PACKAGE, COLUMNS_PACKAGE, DOMAIN_PACKAGE, TYPE_INDEX, SOURCES)
 
         /**
          * Reads the [options] in the form in which the build writes them.
@@ -235,8 +222,8 @@ public data class FabrioOptions(
                     .distinct()
             val roots = options[SOURCES].orEmpty().split(',').map(String::trim)
             return FabrioOptions(
-                api = settings(options, prefix = ""),
-                apiOverrides = apiSources.associateWith { source -> settings(options, "$source.") },
+                api = ApiSettingsReader(options).read(),
+                apiOverrides = apiSources.associateWith { source -> ApiSettingsReader(options, "$source.").read() },
                 contractPackage = options[CONTRACT_PACKAGE],
                 columnsPackage = options[COLUMNS_PACKAGE],
                 domainPackage = options[DOMAIN_PACKAGE],
@@ -248,50 +235,9 @@ public data class FabrioOptions(
         /** Returns whether [key] is an option for every source, or an API option `<source>.<option>` for one source. */
         private fun isKnown(key: String): Boolean =
             if ('.' in key) {
-                key.substringBefore('.').isNotEmpty() && key.substringAfter('.') in API_KEYS
+                key.substringBefore('.').isNotEmpty() && key.substringAfter('.') in ApiSettingsReader.KEYS
             } else {
                 key in KEYS
-            }
-
-        /** Returns the API settings whose keys start with [prefix], which is empty for the settings of every source. */
-        private fun settings(
-            options: Map<String, String>,
-            prefix: String,
-        ): ApiSettings =
-            ApiSettings(
-                apiPackage = options["$prefix$API_PACKAGE"],
-                modelPackage = options["$prefix$MODEL_PACKAGE"],
-                apiNameSuffix = options["$prefix$API_NAME_SUFFIX"],
-                modelNameSuffix = options["$prefix$MODEL_NAME_SUFFIX"],
-                basePath = options["$prefix$BASE_PATH"],
-                propertyNaming =
-                    options["$prefix$PROPERTY_NAMING"]?.let {
-                        propertyNaming("$prefix$PROPERTY_NAMING", it)
-                    },
-                nameMappings = options["$prefix$NAME_MAPPINGS"]?.let { nameMappings("$prefix$NAME_MAPPINGS", it) },
-            )
-
-        private fun propertyNaming(
-            option: String,
-            value: String,
-        ): PropertyNaming =
-            requireNotNull(PropertyNaming.entries.find { it.option == value }) {
-                val known = PropertyNaming.entries.joinToString { it.option }
-                "The option $option has the unknown value '$value'; choose one of: $known"
-            }
-
-        /** Reads the pairs `<name in the schema>=<name in Kotlin>` of [value]. The last `=` of a pair separates the names. */
-        private fun nameMappings(
-            option: String,
-            value: String,
-        ): Map<String, String> =
-            value.split(',').map(String::trim).filter(String::isNotEmpty).associate { pair ->
-                val names = pair.substringBeforeLast('=', "") to pair.substringAfterLast('=')
-                require(names.first.isNotEmpty() && names.second.isNotEmpty()) {
-                    "The option $option has '$pair', which is not of the form <name in the schema>=<name in Kotlin>"
-                }
-
-                names
             }
     }
 }

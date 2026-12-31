@@ -311,13 +311,6 @@ class JsonMappingTest : CompileFixture() {
     @Test
     fun `json holds a list or map of the wire at any depth, a failure naming the whole path`() {
         // given
-        val maps = """{"type": "array", "items": $MAP}"""
-        val lists = """{"type": "array", "items": $LIST}"""
-        val named = """{"type": "object", "additionalProperties": $MAP}"""
-        val one = """{"type": "array", "items": {"type": "object", "additionalProperties": $LIST}}"""
-        val states =
-            """{"type": "array", "items": {"type": "array", "items": {"type": "string", "enum": ["WAIT", "OK"]}}}"""
-
         fun item(
             maps: String = "listOf()",
             lists: String = "listOf()",
@@ -330,9 +323,7 @@ class JsonMappingTest : CompileFixture() {
         // when
         val outcomes =
             outcomes(
-                """"Item": {"type": "object", "required": ["maps", "lists", "set", "named", "one", "states"],
-                  "properties": {"maps": $maps, "lists": $lists, "set": $lists, "named": $named, "one": $one,
-                    "states": $states}}""",
+                NESTED,
                 """
                 types:
                   Item:
@@ -464,5 +455,16 @@ class JsonMappingTest : CompileFixture() {
         const val TEXT = """{"type": "string"}"""
         const val LIST = """{"type": "array", "items": $TEXT}"""
         const val MAP = """{"type": "object", "additionalProperties": $TEXT}"""
+
+        /** The model `Item`, whose properties each hold a list or map inside another list or map. */
+        const val NESTED =
+            """"Item": {"type": "object", "required": ["maps", "lists", "set", "named", "one", "states"], "properties": {
+              "maps": {"type": "array", "items": $MAP},
+              "lists": {"type": "array", "items": $LIST},
+              "set": {"type": "array", "items": $LIST},
+              "named": {"type": "object", "additionalProperties": $MAP},
+              "one": {"type": "array", "items": {"type": "object", "additionalProperties": $LIST}},
+              "states": {"type": "array", "items": {
+                "type": "array", "items": {"type": "string", "enum": ["WAIT", "OK"]}}}}}"""
     }
 }

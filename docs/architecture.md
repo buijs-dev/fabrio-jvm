@@ -249,14 +249,17 @@ package of the domain class that it maps.
 | `apiPackage`, `modelPackage` | The packages of the wire code of an API source |
 | `apiNameSuffix`, `modelNameSuffix` | What comes after the name of each API interface and wire model |
 | `basePath` | The path under which the routes of an API source are served |
+| `propertyNaming` | How a property of a schema gets its name in Kotlin: `camelCase` (the default), `snake_case` or `original` |
+| `nameMappings` | The Kotlin names of single properties, such as `$type=kind,first-name=givenName` |
 | `contractPackage` | The package of the code that comes from the contract itself |
 | `columnsPackage` | The package of the column constants of the SQL sources |
 | `domainPackage` | The package of the domain code that Fabrio generates |
 | `typeIndex` | The type index of an exported domain |
 | `sources` | The roots of the authored code, which no pass reads yet |
 
-The first three rows are options of an API source. `apiPackage` holds for every source, and `shipment.apiPackage` only
+The first five rows are options of an API source. `apiPackage` holds for every source, and `shipment.apiPackage` only
 for the source `shipment`. An option that a source does not set falls back to the one for every source.
+[Which name does a property get?](internals/mapping.md#which-name-does-a-property-get) explains the two options for names.
 
 `FabrioOptions.of` reads the options as the build writes them. It fails on an unknown key, so a typo is not ignored.
 

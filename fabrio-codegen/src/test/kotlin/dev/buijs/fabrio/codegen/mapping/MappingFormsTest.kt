@@ -131,25 +131,10 @@ class MappingFormsTest {
     @Test
     fun `a model nested in itself takes its own mapping, and its interface extends none`() {
         // when
-        val files =
-            files(
-                """"Node": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"},
-                  "next": {"${'$'}ref": "#/components/schemas/Node"}}}""",
-                """
-                types:
-                  Node: {kind: value, properties: {title: {type: string}, next: {type: Node, nullable: true}}}
-                mappings:
-                  - source: api#/components/schemas/Node
-                    target: Node
-                    direction: both
-                    properties:
-                      title: {custom: true}
-                      next: {source: next}
-                """,
-            )
+        val mappers = nodeMappers(title = "{custom: true}")
 
         // then
-        assertThat(files.getValue("NodeMappers.kt")).contains(
+        assertThat(mappers).contains(
             "internal interface NodeMapping {\n",
             "        next = this.next.orElse(null)?.let { it.toNode(mapping) },",
         )
@@ -158,25 +143,10 @@ class MappingFormsTest {
     @Test
     fun `a model nested in itself without custom mappings takes no mapping`() {
         // when
-        val files =
-            files(
-                """"Node": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"},
-                  "next": {"${'$'}ref": "#/components/schemas/Node"}}}""",
-                """
-                types:
-                  Node: {kind: value, properties: {title: {type: string}, next: {type: Node, nullable: true}}}
-                mappings:
-                  - source: api#/components/schemas/Node
-                    target: Node
-                    direction: both
-                    properties:
-                      title: {source: title}
-                      next: {source: next}
-                """,
-            )
+        val mappers = nodeMappers(title = "{source: title}")
 
         // then
-        assertThat(files.getValue("NodeMappers.kt"))
+        assertThat(mappers)
             .contains("        next = this.next.orElse(null)?.let { it.toNode() },")
             .doesNotContain("interface", "mapping:")
     }
@@ -334,6 +304,24 @@ class MappingFormsTest {
             "fun labelToDto(source: q.Thing): kotlin.String?",
         )
     }
+
+    /** Returns the mappers of `Node`, a model nested in itself, with [title] as the mapping of its property `title`. */
+    private fun nodeMappers(title: String): String =
+        files(
+            """"Node": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"},
+              "next": {"${'$'}ref": "#/components/schemas/Node"}}}""",
+            """
+            types:
+              Node: {kind: value, properties: {title: {type: string}, next: {type: Node, nullable: true}}}
+            mappings:
+              - source: api#/components/schemas/Node
+                target: Node
+                direction: both
+                properties:
+                  title: $title
+                  next: {source: next}
+            """,
+        ).getValue("NodeMappers.kt")
 
     /** Returns a mapping from the value `Note` to the schema `Note` in [direction]. */
     private fun reversed(direction: String) =

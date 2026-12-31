@@ -27,31 +27,7 @@ class UnionMappingTest : CompileFixture() {
         // when
         val outcomes =
             outcomes(
-                """${union("Item", "dot" to "Dot", "spot" to "Spot", "box" to "Box")},
-                  "Dot": $VARIANT, "Spot": $VARIANT, "Box": $VARIANT""",
-                """
-                $TYPES
-                mappings:
-                  - source: api#/components/schemas/Item
-                    target: Shape
-                    direction: toTarget
-                    variants: {dot: dot, spot: dot, box: box}
-                  - source: api#/components/schemas/Dot
-                    target: Dot
-                    direction: toTarget
-                    properties:
-                      size: {source: size}
-                  - source: api#/components/schemas/Spot
-                    target: Dot
-                    direction: toTarget
-                    properties:
-                      size: {source: size}
-                  - source: api#/components/schemas/Box
-                    target: Box
-                    direction: toTarget
-                    properties:
-                      size: {source: size}
-                """,
+                dotAndSpot("toTarget"),
                 listOf(
                     "(api.model.Dot(\"dot\", \"1\") as api.model.Item).toShape()",
                     "(api.model.Spot(\"spot\", \"2\") as api.model.Item).toShape()",
@@ -200,34 +176,7 @@ class UnionMappingTest : CompileFixture() {
     fun `a variant writes its discriminator also when its union maps toward the domain only`() {
         // when
         val outcomes =
-            outcomes(
-                """${union("Item", "dot" to "Dot", "spot" to "Spot", "box" to "Box")},
-                  "Dot": $VARIANT, "Spot": $VARIANT, "Box": $VARIANT""",
-                """
-                $TYPES
-                mappings:
-                  - source: api#/components/schemas/Item
-                    target: Shape
-                    direction: toTarget
-                    variants: {dot: dot, spot: dot, box: box}
-                  - source: api#/components/schemas/Dot
-                    target: Dot
-                    direction: both
-                    properties:
-                      size: {source: size}
-                  - source: api#/components/schemas/Spot
-                    target: Dot
-                    direction: toTarget
-                    properties:
-                      size: {source: size}
-                  - source: api#/components/schemas/Box
-                    target: Box
-                    direction: both
-                    properties:
-                      size: {source: size}
-                """,
-                listOf("q.Dot(\"1\").toDot()", "q.Box(\"1\").toBox()"),
-            )
+            outcomes(dotAndSpot("both"), listOf("q.Dot(\"1\").toDot()", "q.Box(\"1\").toBox()"))
 
         // then
         assertThat(outcomes).containsExactly("Dot(kind=dot, size=1)", "Box(kind=box, size=1)")
@@ -464,6 +413,40 @@ class UnionMappingTest : CompileFixture() {
         // then
         assertThat(outcomes).containsExactly("Dot(dollarType=DOT)", "Box")
     }
+
+    /**
+     * Returns a contract in which the schemas `Dot` and `Spot` both map to the variant `Dot` of the domain.
+     *
+     * The variants `Dot` and `Box` map to their own schemas in [direction]. The union and `Spot` map toward the domain only.
+     */
+    private fun dotAndSpot(direction: String) =
+        Build(
+            """${union("Item", "dot" to "Dot", "spot" to "Spot", "box" to "Box")},
+              "Dot": $VARIANT, "Spot": $VARIANT, "Box": $VARIANT""",
+            """
+            $TYPES
+            mappings:
+              - source: api#/components/schemas/Item
+                target: Shape
+                direction: toTarget
+                variants: {dot: dot, spot: dot, box: box}
+              - source: api#/components/schemas/Dot
+                target: Dot
+                direction: $direction
+                properties:
+                  size: {source: size}
+              - source: api#/components/schemas/Spot
+                target: Dot
+                direction: toTarget
+                properties:
+                  size: {source: size}
+              - source: api#/components/schemas/Box
+                target: Box
+                direction: $direction
+                properties:
+                  size: {source: size}
+            """,
+        )
 
     private fun mappings(vararg unions: String) =
         """
