@@ -45,7 +45,6 @@ import dev.buijs.rialto.core.model.api.TypeDecl
  *
  * **Types.** These types are rejected:
  * - An enum whose members do not give distinct Kotlin names, or an extensible enum with a member `Other`.
- * - A variant of two unions that have the same discriminator but give it another value.
  * - A type with an `invariant` that is no name of a Kotlin function, such as `com.example.Check`.
  */
 internal class DomainSupportCheck(
@@ -73,9 +72,8 @@ internal class DomainSupportCheck(
                 }
             }
 
-            when (type) {
-                is TypeIr.Enum -> enum(type)?.let { reporter.reject("Enum ${type.name}: $it", pointer) }
-                else -> variant(ir, type)?.let { reporter.reject("${type.name}: $it", pointer) }
+            if (type is TypeIr.Enum) {
+                enum(type)?.let { reporter.reject("Enum ${type.name}: $it", pointer) }
             }
 
             invariant(type)?.let { reporter.reject("${type.name}: $it", "$pointer/invariant") }
@@ -166,24 +164,6 @@ internal class DomainSupportCheck(
                 null
             }
         }
-    }
-
-    private fun variant(
-        ir: ContractIr,
-        type: TypeIr,
-    ): String? {
-        val values =
-            ir.types.values
-                .filterIsInstance<TypeIr.Union>()
-                .flatMap { union ->
-                    union.variants.filterValues { it.name == type.name }.keys.map {
-                        union.discriminator to
-                            it
-                    }
-                }
-
-        val conflicting = values.groupBy({ it.first }, { it.second }).filterValues { it.toSet().size > 1 }.keys
-        return conflicting.firstOrNull()?.let { "a variant of unions with another value of `$it`" }
     }
 
     private fun Reporter.reject(

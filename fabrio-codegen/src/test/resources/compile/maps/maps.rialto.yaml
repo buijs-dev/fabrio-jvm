@@ -22,5 +22,15 @@ mappings:
     target: Tally
     direction: both
     properties:
-      byCount: {onDuplicate: keepFirst}
-  - {source: api#/components/schemas/Line, target: Line, direction: both}
+      byColour: {source: byColour}
+      byId: {source: byId}
+      byDay: {source: byDay}
+      byCount: {source: byCount, onDuplicate: keepFirst}
+      byName: {source: byName}
+      lines: {source: lines}
+      maybe: {source: maybe}
+  - source: api#/components/schemas/Line
+    target: Line
+    direction: both
+    properties:
+      qty: {source: qty}

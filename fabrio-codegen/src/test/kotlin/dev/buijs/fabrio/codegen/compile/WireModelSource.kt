@@ -12,6 +12,7 @@
  */
 package dev.buijs.fabrio.codegen.compile
 
+import dev.buijs.fabrio.codegen.api.ApiOptions
 import dev.buijs.fabrio.codegen.emit.identifier
 import dev.buijs.fabrio.codegen.emit.kotlinString
 import dev.buijs.fabrio.codegen.ir.SourceIr
@@ -31,9 +32,9 @@ import tools.jackson.databind.JsonNode
  */
 internal class WireModelSource(
     private val source: SourceIr.Document,
-    private val modelPackage: String,
+    private val options: ApiOptions,
 ) {
-    private val naming = WireNaming(modelPackage, "")
+    private val naming = WireNaming(options)
 
     private val schemas =
         source.document.root
@@ -50,7 +51,7 @@ internal class WireModelSource(
     fun render(): String {
         val dialect = SchemaDialect.of(source.kind, source.document.root)
         val models = WireModelReader(naming, source.document, dialect).read().values
-        return "package $modelPackage\n\nimport $PRESENCE\n\n" +
+        return "package ${options.modelPackage}\n\nimport $PRESENCE\n\n" +
             models.joinToString("\n") { declaration(it, schemas.path(it.schema)) }
     }
 

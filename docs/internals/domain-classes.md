@@ -17,7 +17,7 @@ Each type becomes one Kotlin declaration in a file of its own:
 | Contract | Kotlin |
 |---|---|
 | Entity, projection, value object with properties | A `data class` |
-| One of these without properties, apart from a discriminator | A `data object` |
+| One of these without properties, or with only a discriminator | A `data object` |
 | Value object with `wraps` | A `@JvmInline value class` with the property `value` |
 | Closed enum | An `enum class` |
 | Extensible enum | A `sealed interface` with a `data object` for each member |
@@ -83,21 +83,20 @@ does not list. The constructor of `Other` is `internal`, so only `of` and `other
 
 ## What does a union look like?
 
-A union is a sealed interface with the discriminator as a `String`. If its variants are entities, the interface also has
-the identity that they share. Each variant implements the interface and returns its own discriminator value:
+A union is a sealed interface that each variant implements. If its variants are entities, the interface has the identity
+that they share:
 
 ```kotlin
-sealed interface Shape {
-    val kind: kotlin.String
-}
+sealed interface Shape
 
 data class Box(
     val size: kotlin.Int,
-) : q.Shape {
-    override val kind: kotlin.String
-        get() = "box"
-}
+) : q.Shape
 ```
+
+**The discriminator is not in the classes,** also when a variant declares it as a property in the contract. The class
+already tells which variant it is, so your code uses `when (shape) { is Box -> … }`. Only the mappers write the
+discriminator ([Which discriminator does a variant write?](mapping.md#which-discriminator-does-a-variant-write)).
 
 ## When are the constraints checked?
 
@@ -205,7 +204,6 @@ once.
 - An extensible enum with a member `other`, because `Other` holds the unknown values.
 - An enum with a member `companion`. This will always be rejected, because the companion object holds `of(wire)`.
 - An invariant that is not the name of a Kotlin function, such as `com.example.Check`.
-- A variant of two unions that have the same discriminator but give it another value.
 
 ## How does a name become a Kotlin name?
 
@@ -227,8 +225,7 @@ A constant in upper case, such as those of the wire models, can also need backti
 letter or digit that a constant can use, such as `-` or `é`.
 
 **An enum inside a schema** gets the class `<Model>.<Property>Enum`. If that is no name in Kotlin, the mapper writes it
-between backticks. For a discriminator `$type` the class is `$typeEnum`, and the wire model must declare it with that
-name.
+between backticks. The class is in Pascal case with every `propertyNaming`, such as `DollarTypeEnum` for `$type`.
 
 ### What if a property has the name of a package?
 
@@ -259,10 +256,12 @@ and the message has both names.
 | In a schema with a mapping | Example |
 |---|---|
 | Two properties with one Kotlin name | `line1` and `line_1` |
-| A property that gives no Kotlin name | `a/b` |
+| Two properties with one class for their inline enums | `sent-at` and `sent_at`, with `propertyNaming=original` |
+| A property that gives no Kotlin name | `a/b`, with `propertyNaming=original` |
 | Two values of an enum with one constant | `in-review` and `in_review` |
 
-You cannot give such a name another Kotlin name yet. That comes in slice 2.
+You can give a property another Kotlin name with the option `nameMappings`
+([Which name does a property get?](mapping.md#which-name-does-a-property-get)). For a schema that comes in slice 2.
 
 **In the code:** `Naming.kt` has the rules for names and texts, `FileNames` makes the aliases, and `MapperLocals` names
 the local variables of a mapper.

@@ -33,7 +33,8 @@ class MapperUnionTest : MapperFixture() {
                 "- source: api#/components/schemas/Shape\n  target: Shape\n  direction: both\n" +
                     "  variants: {dot: dot, box: box}\n" +
                     "- {source: api#/components/schemas/Dot, target: Dot, direction: both}\n" +
-                    "- {source: api#/components/schemas/Box, target: Box, direction: both}",
+                    "- {source: api#/components/schemas/Box, target: Box, direction: both, " +
+                    "properties: {size: {source: size}}}",
             )
 
         // then
@@ -60,7 +61,8 @@ class MapperUnionTest : MapperFixture() {
                 SHAPE,
                 "- source: Shape\n  target: api#/components/schemas/Shape\n  direction: toTarget\n" +
                     "  variants: {dot: Dot, box: Box}\n" +
-                    "- {source: Box, target: api#/components/schemas/Box, direction: toTarget}\n" +
+                    "- {source: Box, target: api#/components/schemas/Box, direction: toTarget, " +
+                    "properties: {size: {source: size}}}\n" +
                     "- {source: Dot, target: api#/components/schemas/Dot, direction: toTarget}",
             )
 
@@ -86,7 +88,8 @@ class MapperUnionTest : MapperFixture() {
                 SHAPE,
                 "- source: api#/components/schemas/Shape\n  target: Shape\n  direction: toTarget\n" +
                     "  variants: {box: box}\n" +
-                    "- {source: api#/components/schemas/Box, target: Box, direction: toTarget}",
+                    "- {source: api#/components/schemas/Box, target: Box, direction: toTarget, " +
+                    "properties: {size: {source: size}}}",
             )
 
         // then
@@ -112,8 +115,10 @@ class MapperUnionTest : MapperFixture() {
                     "  Shape: {kind: union, discriminator: kind, variants: {dot: Dot, box: Box}}",
                 "- source: api#/components/schemas/Shape\n  target: Shape\n  direction: both\n" +
                     "  variants: {dot: dot, box: box}\n" +
-                    "- {source: api#/components/schemas/Dot, target: Dot, direction: both}\n" +
-                    "- {source: api#/components/schemas/Box, target: Box, direction: both}",
+                    "- {source: api#/components/schemas/Dot, target: Dot, direction: both, " +
+                    "properties: {id: {source: id}}}\n" +
+                    "- {source: api#/components/schemas/Box, target: Box, direction: both, " +
+                    "properties: {id: {source: id}}}",
             )
 
         // then
@@ -133,11 +138,13 @@ class MapperUnionTest : MapperFixture() {
                   "Holder": {"type": "object", "required": ["shape"], "properties": {
                     "shape": {"${'$'}ref": "#/components/schemas/Shape"}}},""" + DOT_BOX,
                 SHAPE + "\n  Holder: {kind: value, properties: {shape: {type: Shape}}}",
-                "- {source: api#/components/schemas/Holder, target: Holder, direction: toTarget}\n" +
+                "- {source: api#/components/schemas/Holder, target: Holder, direction: toTarget, " +
+                    "properties: {shape: {source: shape}}}\n" +
                     "- {source: api#/components/schemas/Shape, target: Shape, direction: toTarget, " +
                     "variants: {dot: dot, box: box}}\n" +
                     "- {source: api#/components/schemas/Dot, target: Dot, direction: toTarget}\n" +
-                    "- {source: api#/components/schemas/Box, target: Box, direction: toTarget}",
+                    "- {source: api#/components/schemas/Box, target: Box, direction: toTarget, " +
+                    "properties: {size: {source: size}}}",
             )
 
         // then
@@ -166,11 +173,14 @@ class MapperUnionTest : MapperFixture() {
                     "  Dog: {kind: entity, identity: [id], properties: {id: {type: uuid}}}\n" +
                     "  Pet: {kind: union, discriminator: kind, variants: {cat: Cat, dog: Dog}}\n" +
                     "  Holder: {kind: value, properties: {pet: {type: Pet}}}",
-                "- {source: api#/components/schemas/Holder, target: Holder, direction: both}\n" +
+                "- {source: api#/components/schemas/Holder, target: Holder, direction: both, " +
+                    "properties: {pet: {source: pet}}}\n" +
                     "- {source: api#/components/schemas/Pet, target: Pet, direction: both, " +
                     "variants: {cat: cat, dog: dog}}\n" +
-                    "- {source: api#/components/schemas/Cat, target: Cat, direction: both}\n" +
-                    "- {source: api#/components/schemas/Dog, target: Dog, direction: both}",
+                    "- {source: api#/components/schemas/Cat, target: Cat, direction: both, " +
+                    "properties: {id: {source: id}}}\n" +
+                    "- {source: api#/components/schemas/Dog, target: Dog, direction: both, " +
+                    "properties: {id: {source: id}}}",
             )
 
         // then
@@ -197,8 +207,10 @@ class MapperUnionTest : MapperFixture() {
                     "  Pet: {kind: union, discriminator: kind, variants: {cat: Cat, dog: Dog}}",
                 "- {source: api#/components/schemas/Pet, target: Pet, direction: toTarget, " +
                     "variants: {cat: cat, dog: dog}}\n" +
-                    "- {source: api#/components/schemas/Cat, target: Cat, direction: toTarget}\n" +
-                    "- {source: api#/components/schemas/Dog, target: Dog, direction: toTarget}",
+                    "- {source: api#/components/schemas/Cat, target: Cat, direction: toTarget, " +
+                    "properties: {id: {source: id}}}\n" +
+                    "- {source: api#/components/schemas/Dog, target: Dog, direction: toTarget, " +
+                    "properties: {id: {source: id}}}",
             )
 
         // then
@@ -246,7 +258,8 @@ class MapperUnionTest : MapperFixture() {
                     "- {source: api#/components/schemas/Dot, target: Dot, direction: both}\n" +
                     "- source: api#/components/schemas/Box\n  target: Box\n  direction: both\n" +
                     "  properties:\n    size: {custom: true}\n" +
-                    "- {source: api#/components/schemas/Holder, target: Holder, direction: both}",
+                    "- {source: api#/components/schemas/Holder, target: Holder, direction: both, " +
+                    "properties: {shape: {source: shape}}}",
             )
 
         // then
@@ -290,7 +303,8 @@ class MapperUnionTest : MapperFixture() {
                     "- source: Shape\n  target: api#/components/schemas/Shape\n  direction: toTarget\n" +
                     "  variants: {dot: dot, box: box}\n" +
                     "- {source: api#/components/schemas/Dot, target: Dot, direction: both}\n" +
-                    "- {source: api#/components/schemas/Box, target: Box, direction: both}",
+                    "- {source: api#/components/schemas/Box, target: Box, direction: both, " +
+                    "properties: {size: {source: size}}}",
             )
 
         // then

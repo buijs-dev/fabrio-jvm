@@ -31,8 +31,13 @@ internal object UnionConflicts {
 
     /** Returns the discriminators for which [target] does not have exactly one value to write. */
     private fun ambiguous(target: TargetMapping): List<Pair<String, String>> {
-        val constants = if (target.direction.toDto) target.dtoConstants else emptyMap()
-        return constants.filterValues { it.size > 1 }.map { (property, values) ->
+        if (!target.direction.toDto) {
+            return emptyList()
+        }
+
+        // A mapping can also name the discriminator of the contract, whose value then goes to the wire.
+        val named = target.links.filter { it.field !in target.customs }.associate { it.wire to it.spec.constants }
+        return (named + target.dtoConstants).filterValues { it.size > 1 }.map { (property, values) ->
             target.pointer to
                 "The mapper of the schema ${target.schema} writes `$property`, for which its unions give " +
                 "${values.joinToString(" and ") { "'$it'" }}, and no mapping of a union toward the wire says which"

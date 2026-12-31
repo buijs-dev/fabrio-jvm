@@ -53,20 +53,19 @@ internal sealed class DomainForm {
      * An entity, value object or projection.
      *
      * It is a `data class` of its [fields], or a `data object` when it has none. It implements each union that it is a
-     * variant of, and holds the discriminator values of those unions as [constants].
+     * variant of.
      *
      * The companion object holds the constraints of the [checks], and the [keys] that those constraints use.
      */
     data class Record(
         val fields: List<DomainField>,
         val supertypes: List<String>,
-        val constants: List<DomainConstant>,
         val checks: List<DomainCheck>,
         val keys: List<UniqueKeyFunction>,
         val invariant: String?,
     ) : DomainForm()
 
-    /** A union, which is a sealed interface with the discriminator and the identity that its variants share. */
+    /** A union, which is a sealed interface with the identity that its variants share, if they are entities. */
     data class Union(
         val members: List<DomainField>,
     ) : DomainForm()
@@ -82,12 +81,6 @@ internal data class DomainField(
     val type: String,
     val description: String? = null,
     val override: Boolean = false,
-)
-
-/** The discriminator value of a variant, such as `method = "card"`. */
-internal data class DomainConstant(
-    val name: String,
-    val value: String,
 )
 
 /**

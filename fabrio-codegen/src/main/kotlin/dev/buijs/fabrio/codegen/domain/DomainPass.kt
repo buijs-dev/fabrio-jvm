@@ -64,11 +64,11 @@ internal class DomainPass(
         contributions.put(DOMAIN_TYPES, declarations)
     }
 
-    /** Returns the unions of each variant type, with the discriminator value of the variant in each union. */
-    private fun variants(ir: ContractIr): Map<String, List<Pair<TypeIr.Union, String>>> =
+    /** Returns the unions of each variant type. */
+    private fun variants(ir: ContractIr): Map<String, List<TypeIr.Union>> =
         ir.types.values
             .filterIsInstance<TypeIr.Union>()
-            .flatMap { union -> union.variants.map { (value, variant) -> variant.name to (union to value) } }
+            .flatMap { union -> union.variants.values.map { it.name to union } }
             .groupBy({ it.first }, { it.second })
 
     /** Makes the declaration of one [type]. */
@@ -77,16 +77,15 @@ internal class DomainPass(
         held: HeldTypes,
         uniqueKeys: UniqueKeys,
         private val type: TypeIr,
-        variants: Map<String, List<Pair<TypeIr.Union, String>>>,
+        variants: Map<String, List<TypeIr.Union>>,
     ) {
         private val unions = variants[type.name].orEmpty()
 
-        /**
-         * The properties that the unions of this variant declare, which are their discriminator and an identity they
-         * share.
-         */
+        /** The discriminators of the unions of this variant, which its class does not have. */
         private val discriminators = held.discriminators(type)
-        private val shared = unions.flatMap { (union, _) -> union.properties.keys }.toSet()
+
+        /** The properties that the unions of this variant declare, which are the identity that their variants share. */
+        private val shared = unions.flatMap { it.properties.keys }.toSet()
 
         private val constraints = DomainConstraints(types, held, uniqueKeys, type)
 
@@ -119,7 +118,7 @@ internal class DomainPass(
                     )
                 }
 
-            return DomainForm.Union(listOf(DomainField(type.discriminator, STRING)) + identity)
+            return DomainForm.Union(identity)
         }
 
         private fun value(type: TypeIr.Value): DomainForm {
@@ -146,9 +145,7 @@ internal class DomainPass(
 
             return DomainForm.Record(
                 fields = fields,
-                supertypes = unions.map { (union, _) -> "${types.packageName}.${union.name}" },
-                // A variant of two unions with one discriminator and one value holds it once.
-                constants = unions.map { (union, value) -> DomainConstant(union.discriminator, value) }.distinct(),
+                supertypes = unions.map { "${types.packageName}.${it.name}" },
                 checks = properties.flatMap { (name, property) -> constraints.of(name, property) },
                 keys =
                     properties.values
@@ -169,9 +166,5 @@ internal class DomainPass(
                 is TypeDecl.Union -> description
                 is TypeDecl.Projection -> description
             }
-    }
-
-    private companion object {
-        const val STRING = "kotlin.String"
     }
 }

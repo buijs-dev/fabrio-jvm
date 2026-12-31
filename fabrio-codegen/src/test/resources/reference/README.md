@@ -14,6 +14,8 @@ Slice 1 of Rialto got new rules, and the inputs follow them. None of these chang
 
 - In mappings, `from` is now called `source`.
 - The `members` of enums and the `variants` of unions are written in full, because equal names no longer correspond.
+- A mapping names each property of both sides, under `properties` or in `ignore` (M2.11). In `mapping-paths` a match has a
+  `loadoutId`, so that the path keys cover the whole loadout (M2.10).
 - Create shapes cover all required properties.
 - `role: actor` no longer has an `as`, and mappings no longer have `nullAs`.
 - An `integer` has `format: int32` wherever the output has an `Int`, as in rialto-spec. The previous generator gave an

@@ -81,7 +81,11 @@ class DataIrsTest : FrontendFixture() {
             shapes:
               ItemView: {source: Item, properties: {name: {role: caller}}}
             mappings:
-              - {source: api#/components/schemas/Item, target: Item, direction: both}
+              - source: api#/components/schemas/Item
+                target: Item
+                direction: both
+                properties:
+                  state: {source: state}
               - {source: ItemView, target: api#/components/schemas/Item, direction: toTarget}
             """
 

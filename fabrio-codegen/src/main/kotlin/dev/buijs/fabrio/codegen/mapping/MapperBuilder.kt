@@ -68,7 +68,7 @@ internal class MapperBuilder(
     private val api: ApiOptions,
     private val types: KotlinTypes,
 ) {
-    private val naming = WireNaming(api.modelPackage, api.modelNameSuffix)
+    private val naming = WireNaming(api)
 
     /** The schemas of the document by name. */
     private val schemas: JsonNode =
@@ -160,7 +160,6 @@ internal class MapperBuilder(
 
         val fields = type.properties.keys.associateWith { name -> TargetField(name, types.field(type, name)) }
         return target(entry, types.domainClass(type.name), direction, fields)
-            .copy(constants = types.discriminators(type))
     }
 
     /** Returns the target of [entry], with the rules of the mapping applied to its [fields]. */
@@ -180,12 +179,6 @@ internal class MapperBuilder(
                 }
             }
 
-        val linked = links.map { it.field }.toSet()
-        val renamed =
-            fields.filter { (name, field) -> field.name != name && field.name !in linked }.map { (name, field) ->
-                Link(name, field.name, field.spec)
-            }
-
         // The format does not let a `custom` property name a `source`: its key is the property of both sides.
         val authored = rules.filterValues { it.custom }.keys.map { (fields[it]?.name ?: it) to CustomMapping.Authored }
         val own = fields.values.mapNotNull { field -> field.custom?.let { field.name to it } }
@@ -195,8 +188,7 @@ internal class MapperBuilder(
             pointer = entry.pointer,
             direction = direction,
             fields = fields.values.associate { it.name to it.spec },
-            ignore = entry.mapping.declaration.ignore,
-            links = links + renamed,
+            links = links,
             customs = (own + authored).toMap(),
         )
     }

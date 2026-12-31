@@ -132,10 +132,16 @@ private class MapperFile(
         val constant = target.dtoConstants[property.specName]?.first()
         return when {
             constant != null -> discriminator(property, constant)
-            value != null -> Conversion(value, index, names, MAPPING).toWire("source.${identifier(value.field)}")
+            value != null -> Conversion(value, index, names, MAPPING).toWire(domainValue(value))
             else -> property.present("$MAPPING.${property.name}ToDto(source)")
         }
     }
+
+    /** Returns the expression for the domain [value], which is a text for a discriminator that the class does not have. */
+    private fun domainValue(value: MappedValue): String =
+        value.spec.constants
+            .firstOrNull()
+            ?.let(::kotlinString) ?: "source.${identifier(value.field)}"
 
     /**
      * Returns the discriminator [value] of a union variant as the class of [property].

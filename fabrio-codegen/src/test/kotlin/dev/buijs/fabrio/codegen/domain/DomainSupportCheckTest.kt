@@ -89,24 +89,6 @@ class DomainSupportCheckTest {
         }
 
     @Test
-    fun `a type that is a variant of two unions with the same discriminator but another value is rejected`() {
-        // given
-        val yaml =
-            """
-            types:
-              A: {kind: value, properties: {n: {type: string}}}
-              B: {kind: value, properties: {n: {type: string}}}
-              One: {kind: union, discriminator: kind, variants: {a: A, b: B}}
-              Two: {kind: union, discriminator: kind, variants: {x: A, b: B}}
-            """
-
-        // expect
-        assertThat(errors(yaml)).containsExactly(
-            "RIALTO-G007 A: a variant of unions with another value of `kind` in contract-first",
-        )
-    }
-
-    @Test
     fun `unique elements that hold a union with a decimal or json are rejected, also through a value, but not others`() {
         // given
         val yaml =

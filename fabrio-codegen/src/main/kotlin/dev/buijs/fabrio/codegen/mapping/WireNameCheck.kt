@@ -13,7 +13,6 @@
 package dev.buijs.fabrio.codegen.mapping
 
 import dev.buijs.fabrio.codegen.api.FabrioOptions
-import dev.buijs.fabrio.codegen.emit.constantName
 import dev.buijs.fabrio.codegen.emit.isIdentifier
 import dev.buijs.fabrio.codegen.emit.isName
 import dev.buijs.fabrio.codegen.ir.ContractIr
@@ -37,7 +36,9 @@ import dev.buijs.rialto.core.sources.api.SchemaDialect
  * **Constants.** Two properties of a schema may not give one constant, such as `statusCode` and `status_code`.
  *
  * **Mapped schemas.** Each property must give a Kotlin name of its own, unlike `line1` and `line_1`. Each value of an
- * enum must give a constant of its own, unlike `in-review` and `in_review`.
+ * enum must give a constant of its own, unlike `in-review` and `in_review`. Two enums of a schema may not give one class.
+ *
+ * The options `propertyNaming` and `nameMappings` decide the name of a property.
  */
 internal class WireNameCheck(
     private val options: FabrioOptions,
@@ -74,7 +75,7 @@ internal class WireNameCheck(
             }
 
             val constants = source.models.flatMap { sharedConstants(source, it) }
-            val mapped = source.mapped.flatMap { sharedNames(it) + withoutName(it) + sharedMembers(it) }
+            val mapped = source.mapped.flatMap { sharedNames(source, it) + withoutName(it) + sharedMembers(it) }
             (constants + mapped).forEach { reject(it, source) }
         }
     }
@@ -83,10 +84,39 @@ internal class WireNameCheck(
     private fun sharedConstants(
         source: NamedSource,
         model: WireModel,
-    ): List<String> = shared(model, source.declared(model), CONSTANTS)
+    ): List<String> =
+        shared(model, source.declared(model), Rule("properties", "constant", source.naming::propertyConstant))
 
-    private fun sharedNames(model: WireModel): List<String> =
-        shared(model, model.properties.map { it.specName }, PROPERTY_NAMES)
+    /**
+     * Returns the messages for properties of [model] that would share a Kotlin name.
+     *
+     * Properties with a name of their own can still share the class of an inline enum, which is in Pascal case with every
+     * `propertyNaming`.
+     */
+    private fun sharedNames(
+        source: NamedSource,
+        model: WireModel,
+    ): List<String> {
+        val names =
+            shared(
+                model,
+                model.properties.map { it.specName },
+                Rule("properties", "Kotlin name", source.naming::propertyName),
+            )
+        val enums = model.properties.filter { it.type.innermost is KotlinType.InlineEnum }.distinctBy { it.name }
+        val inline =
+            enums.filter {
+                (it.type.innermost as KotlinType.InlineEnum).className ==
+                    source.naming.inlineEnumName(model.className, it.specName)
+            }
+
+        return names +
+            shared(
+                model,
+                inline.map { it.specName },
+                Rule("properties", "enum") { source.naming.inlineEnumName(model.simpleName, it) },
+            )
+    }
 
     private fun withoutName(model: WireModel): List<String> =
         model.properties.filterNot { isIdentifier(it.name) }.map {
@@ -126,10 +156,6 @@ internal class WireNameCheck(
 
     private companion object {
         const val ID = "RIALTO-G012"
-
-        val CONSTANTS = Rule("properties", "constant", ::constantName)
-
-        val PROPERTY_NAMES = Rule("properties", "Kotlin name", WireNaming::propertyName)
     }
 }
 
@@ -147,7 +173,7 @@ private class NamedSource(
 
     private val dialect = SchemaDialect.of(document.kind, document.document.root)
 
-    private val naming = options.apiFor(name).let { WireNaming(it.modelPackage, it.modelNameSuffix) }
+    val naming = WireNaming(options.apiFor(name))
 
     val models: List<WireModel> = WireModelReader(naming, document.document, dialect).read().values.toList()
 

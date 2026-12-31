@@ -69,7 +69,11 @@ class MappingFormsTest {
                 types:
                   Thing: {kind: entity, identity: [id], properties: {id: {type: string}}}
                 mappings:
-                  - {source: api#/components/schemas/Thing, target: Thing, direction: toTarget}
+                  - source: api#/components/schemas/Thing
+                    target: Thing
+                    direction: toTarget
+                    properties:
+                      id: {source: id}
                 """,
             )
 
@@ -103,7 +107,11 @@ class MappingFormsTest {
                   Note: {kind: value, properties: {title: {type: string}}}
                   Holder: {kind: value, properties: {note: {type: Note}}}
                 mappings:
-                  - {source: api#/components/schemas/Holder, target: Holder, direction: both}
+                  - source: api#/components/schemas/Holder
+                    target: Holder
+                    direction: both
+                    properties:
+                      note: {source: note}
                   - source: api#/components/schemas/Note
                     target: Note
                     direction: both
@@ -123,24 +131,10 @@ class MappingFormsTest {
     @Test
     fun `a model nested in itself takes its own mapping, and its interface extends none`() {
         // when
-        val files =
-            files(
-                """"Node": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"},
-                  "next": {"${'$'}ref": "#/components/schemas/Node"}}}""",
-                """
-                types:
-                  Node: {kind: value, properties: {title: {type: string}, next: {type: Node, nullable: true}}}
-                mappings:
-                  - source: api#/components/schemas/Node
-                    target: Node
-                    direction: both
-                    properties:
-                      title: {custom: true}
-                """,
-            )
+        val mappers = nodeMappers(title = "{custom: true}")
 
         // then
-        assertThat(files.getValue("NodeMappers.kt")).contains(
+        assertThat(mappers).contains(
             "internal interface NodeMapping {\n",
             "        next = this.next.orElse(null)?.let { it.toNode(mapping) },",
         )
@@ -149,20 +143,10 @@ class MappingFormsTest {
     @Test
     fun `a model nested in itself without custom mappings takes no mapping`() {
         // when
-        val files =
-            files(
-                """"Node": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"},
-                  "next": {"${'$'}ref": "#/components/schemas/Node"}}}""",
-                """
-                types:
-                  Node: {kind: value, properties: {title: {type: string}, next: {type: Node, nullable: true}}}
-                mappings:
-                  - {source: api#/components/schemas/Node, target: Node, direction: both}
-                """,
-            )
+        val mappers = nodeMappers(title = "{source: title}")
 
         // then
-        assertThat(files.getValue("NodeMappers.kt"))
+        assertThat(mappers)
             .contains("        next = this.next.orElse(null)?.let { it.toNode() },")
             .doesNotContain("interface", "mapping:")
     }
@@ -182,6 +166,7 @@ class MappingFormsTest {
                     target: api#/components/schemas/Note
                     direction: both
                     properties:
+                      title: {source: title}
                       summary: {custom: true}
                 """,
             )
@@ -210,6 +195,7 @@ class MappingFormsTest {
                     direction: both
                     properties:
                       order_note: {custom: true}
+                      order_id: {source: order_id}
                 """,
             )
 
@@ -241,7 +227,11 @@ class MappingFormsTest {
                     properties:
                       zone: {role: caller, as: identity}
                 mappings:
-                  - {source: api#/components/schemas/PutSheet, target: PutSheet, direction: toTarget}
+                  - source: api#/components/schemas/PutSheet
+                    target: PutSheet
+                    direction: toTarget
+                    properties:
+                      zone: {source: zone}
                 """,
             )
 
@@ -265,7 +255,7 @@ class MappingFormsTest {
                     target: Note
                     direction: both
                     properties:
-                      count: {converter: {toTarget: widen, toSource: narrow}}
+                      count: {source: count, converter: {toTarget: widen, toSource: narrow}}
                 """,
             )
 
@@ -297,7 +287,9 @@ class MappingFormsTest {
                     target: Thing
                     direction: both
                     properties:
-                      level: {members: {L: low, H: high}}
+                      id: {source: id}
+                      low: {source: low}
+                      level: {source: level, members: {L: low, H: high}}
                       label: {custom: true}
                 """,
             )
@@ -313,6 +305,24 @@ class MappingFormsTest {
         )
     }
 
+    /** Returns the mappers of `Node`, a model nested in itself, with [title] as the mapping of its property `title`. */
+    private fun nodeMappers(title: String): String =
+        files(
+            """"Node": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"},
+              "next": {"${'$'}ref": "#/components/schemas/Node"}}}""",
+            """
+            types:
+              Node: {kind: value, properties: {title: {type: string}, next: {type: Node, nullable: true}}}
+            mappings:
+              - source: api#/components/schemas/Node
+                target: Node
+                direction: both
+                properties:
+                  title: $title
+                  next: {source: next}
+            """,
+        ).getValue("NodeMappers.kt")
+
     /** Returns a mapping from the value `Note` to the schema `Note` in [direction]. */
     private fun reversed(direction: String) =
         """
@@ -325,8 +335,8 @@ class MappingFormsTest {
             direction: $direction
             properties:
               title: {source: name}
-              level: {members: {low: lo, high: hi}}
-              count: {converter: {toTarget: narrow, toSource: widen}}
+              level: {source: level, members: {low: lo, high: hi}}
+              count: {source: count, converter: {toTarget: narrow, toSource: widen}}
         """
 
     /**

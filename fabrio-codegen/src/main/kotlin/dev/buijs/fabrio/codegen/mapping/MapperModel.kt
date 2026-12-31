@@ -47,14 +47,10 @@ internal data class Link(
  * The mapping of the wire model of [schema] to the domain class [className], as declared at [pointer].
  *
  * @property fields the fields of the class by name, without the rules of the mapping
- * @property ignore the wire properties that the mapping leaves out
- * @property links the wire properties and fields that have a rule or map to each other under another name. Any other
- * property maps to the field with its own name.
+ * @property links the wire properties and fields that map to each other. An equal name alone does not link them (M2.11).
  * @property customs what implements the custom mapping of each field that has one
  * @property dtoConstants the wire values of each discriminator, for a variant of a union. There is more than one value
  * when nothing says which to write, and [UnionConflicts] rejects that toward the wire.
- * @property constants the discriminators that the class of a variant has as properties, also when the wire has no
- * property with that name
  */
 internal data class TargetMapping(
     val schema: String,
@@ -62,11 +58,9 @@ internal data class TargetMapping(
     val pointer: String,
     val direction: MapperDirection,
     val fields: Map<String, FieldSpec>,
-    val ignore: List<String>,
     val links: List<Link>,
     val customs: Map<String, CustomMapping>,
     val dtoConstants: Map<String, List<String>> = emptyMap(),
-    val constants: Set<String> = emptySet(),
 )
 
 /**

@@ -26,6 +26,10 @@ mappings:
   target: Thing
   direction: both
   properties:
+    id: {source: id}
+    colour: {source: colour}
+    note: {source: note}
+    size: {source: size}
     version: {version: stored}
 shapes:
   CreateThing:

@@ -66,7 +66,7 @@ internal object DomainEmitter : Emitter {
      */
     private fun inScope(form: DomainForm): Set<String> =
         when (form) {
-            is DomainForm.Record -> form.fields.map { it.name }.toSet() + form.constants.map { it.name }
+            is DomainForm.Record -> form.fields.map { it.name }.toSet()
             is DomainForm.Wrapper -> setOf(WRAPPED)
             else -> emptySet()
         }
@@ -201,20 +201,12 @@ internal object DomainEmitter : Emitter {
     ): String {
         val declaration = if (form.fields.isEmpty()) "data object ${type.name}" else dataClass(type, form)
         val supertypes = if (form.supertypes.isEmpty()) "" else " : ${form.supertypes.joinToString()}"
-        val constants =
-            form.constants.map { constant ->
-                """
-                |override val ${identifier(constant.name)}: kotlin.String
-                |    get() = ${kotlinString(constant.value)}
-                """.trimMargin()
-            }
 
         val members =
-            constants +
-                listOfNotNull(
-                    initializer(type, form.checks, form.invariant, names),
-                    companion(form.checks, form.keys),
-                )
+            listOfNotNull(
+                initializer(type, form.checks, form.invariant, names),
+                companion(form.checks, form.keys),
+            )
 
         return "$declaration$supertypes${body(members)}"
     }
@@ -264,12 +256,7 @@ internal object DomainEmitter : Emitter {
         form: DomainForm.Union,
     ): String {
         val members = form.members.map { documented(it.description, "val ${identifier(it.name)}: ${it.type}") }
-
-        return """
-            |sealed interface ${type.name} {
-            |    ${members.joinToString("\n").nested(4)}
-            |}
-            """.trimMargin()
+        return "sealed interface ${type.name}${body(members)}"
     }
 
     /**

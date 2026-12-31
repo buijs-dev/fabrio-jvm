@@ -31,7 +31,7 @@ class EnumFormatTest : CompileFixture() {
         val fields = formats.indices.joinToString { "s$it: {type: Status}" }
         val members =
             FORMATS.values.withIndex().joinToString { (index, value) ->
-                "s$index: {members: {'${value.first}': pending, '${value.second}': done}, fallback: pending}"
+                "s$index: {source: s$index, members: {'${value.first}': pending, '${value.second}': done}, fallback: pending}"
             }
 
         // when
@@ -81,8 +81,8 @@ class EnumFormatTest : CompileFixture() {
                     target: Item
                     direction: both
                     properties:
-                      each: {members: {'2026-01-01': fresh}, unknown: keep}
-                      named: {members: {'2026-01-01': fresh}, unknown: keep}
+                      each: {source: each, members: {'2026-01-01': fresh}, unknown: keep}
+                      named: {source: named, members: {'2026-01-01': fresh}, unknown: keep}
                 """,
                 listOf(
                     "listOf(\"2026-01-01\", \"2026-03-01\").map(java.time.LocalDate::parse)" +
@@ -108,7 +108,7 @@ class EnumFormatTest : CompileFixture() {
         val outcomes =
             outcomes(
                 item("date"),
-                toWire("{members: {pending: '2026-01-01'}, fallback: '2026-02-01'}"),
+                toWire("{source: state, members: {pending: '2026-01-01'}, fallback: '2026-02-01'}"),
                 listOf("q.Status.entries.map { q.Item(it).toItem() }"),
             )
 
@@ -119,15 +119,21 @@ class EnumFormatTest : CompileFixture() {
     @Test
     fun `a converter maps the value itself, so the texts of the enum are not checked`() {
         // expect
-        assertThat(rejections(item("date"), toDomain("{converter: {toTarget: q.StatusConverter}}"))).isEmpty()
+        assertThat(
+            rejections(item("date"), toDomain("{source: state, converter: {toTarget: q.StatusConverter}}")),
+        ).isEmpty()
     }
 
     @Test
     fun `a text that does not have the format of the schema is rejected`() {
         // expect
-        assertThat(rejections(item("date"), toDomain("{members: {WAIT: pending, '2026-02-01': done}, fallback: done}")))
-            .containsExactly("${rejected("api#/components/schemas/Item to Item")} `WAIT`, which is no `date` $RULE")
-        assertThat(rejections(item("uuid"), toWire("{members: {pending: WAIT}, fallback: OK}")))
+        assertThat(
+            rejections(
+                item("date"),
+                toDomain("{source: state, members: {WAIT: pending, '2026-02-01': done}, fallback: done}"),
+            ),
+        ).containsExactly("${rejected("api#/components/schemas/Item to Item")} `WAIT`, which is no `date` $RULE")
+        assertThat(rejections(item("uuid"), toWire("{source: state, members: {pending: WAIT}, fallback: OK}")))
             .containsExactly(
                 "${rejected("Item to api#/components/schemas/Item")} `WAIT`, which is no `uuid` $RULE",
                 "${rejected("Item to api#/components/schemas/Item")} `OK`, which is no `uuid` $RULE",
@@ -148,7 +154,8 @@ class EnumFormatTest : CompileFixture() {
                   - source: api#/components/schemas/Item
                     target: Item
                     direction: both
-                    properties: {state: {members: {'2026-01-01': pending}, unknown: keep}}
+                    properties:
+                      state: {source: state, members: {'2026-01-01': pending}, unknown: keep}
                 """,
             ),
         ).containsExactly("${rejected("api#/components/schemas/Item to Item")} `done`, which is no `date` $RULE")
@@ -163,7 +170,7 @@ class EnumFormatTest : CompileFixture() {
         assertThat(
             rejections(
                 item("date-time"),
-                toDomain("{members: {$first, '2026-01-01T00:00:00Z': done}, fallback: done}"),
+                toDomain("{source: state, members: {$first, '2026-01-01T00:00:00Z': done}, fallback: done}"),
             ),
         ).containsExactly(
             "RIALTO-G009 Mapping api#/components/schemas/Item to Item reads `2026-01-01T00:00Z` and " +
@@ -172,7 +179,7 @@ class EnumFormatTest : CompileFixture() {
         assertThat(
             rejections(
                 item("date-time"),
-                toDomain("{members: {$first, '2026-01-01T00:00:00Z': pending}, fallback: done}"),
+                toDomain("{source: state, members: {$first, '2026-01-01T00:00:00Z': pending}, fallback: done}"),
             ),
         ).isEmpty()
     }
@@ -195,8 +202,8 @@ class EnumFormatTest : CompileFixture() {
                   Item: {kind: value, properties: {state: {type: Status}}}
                 mappings:
                 """.trimIndent()
-            val read = "properties: {state: {members: {'$declared': pending}, unknown: keep}}"
-            val written = "properties: {state: {members: {pending: '$declared'}, unknown: keep}}"
+            val read = "properties: {state: {source: state, members: {'$declared': pending}, unknown: keep}}"
+            val written = "properties: {state: {source: state, members: {pending: '$declared'}, unknown: keep}}"
             val toDomain = "$types\n  - {source: $WIRE, target: Item, $read"
             val toWire = "$types\n  - {source: Item, target: $WIRE, $written"
 
@@ -217,11 +224,15 @@ class EnumFormatTest : CompileFixture() {
         val rejected = rejected("api#/components/schemas/Item to Item")
 
         // expect
-        assertThat(rejections(item("uuid"), toDomain("{members: {$short, $whole}, fallback: done}"))).containsExactly(
+        assertThat(
+            rejections(item("uuid"), toDomain("{source: state, members: {$short, $whole}, fallback: done}")),
+        ).containsExactly(
             "$rejected `100000000-0-0-0-0`, which is no `uuid` $RULE",
             "$rejected `1-2-3-4-5`, which is no `uuid` $RULE",
         )
-        assertThat(rejections(item("uuid"), toDomain("{members: {$whole}, fallback: pending}"))).isEmpty()
+        assertThat(
+            rejections(item("uuid"), toDomain("{source: state, members: {$whole}, fallback: pending}")),
+        ).isEmpty()
     }
 
     @Test
@@ -238,7 +249,8 @@ class EnumFormatTest : CompileFixture() {
                   - source: Item
                     target: api#/components/schemas/Item
                     direction: toTarget
-                    properties: {state: {members: {pending: 00000000-0000-0000-0000-000000000001}, unknown: keep}}
+                    properties:
+                      state: {source: state, members: {pending: 00000000-0000-0000-0000-000000000001}, unknown: keep}
                 """,
                 listOf(
                     "q.Item(q.Status.of(\"100000000-0-0-0-0\")).toItem()",
@@ -261,14 +273,17 @@ class EnumFormatTest : CompileFixture() {
         val rejected = rejected("api#/components/schemas/Item to Item")
 
         // when
-        val rejections = rejections(item("uri"), toDomain("{members: {$relative, $absolute}, fallback: done}"))
+        val rejections =
+            rejections(item("uri"), toDomain("{source: state, members: {$relative, $absolute}, fallback: done}"))
 
         // then
         assertThat(rejections).containsExactly(
             "$rejected `../pending`, which is no `uri` $RULE",
             "$rejected ``, which is no `uri` $RULE",
         )
-        assertThat(rejections(item("uri"), toDomain("{members: {$absolute}, fallback: pending}"))).isEmpty()
+        assertThat(
+            rejections(item("uri"), toDomain("{source: state, members: {$absolute}, fallback: pending}")),
+        ).isEmpty()
     }
 
     @Test
@@ -285,7 +300,8 @@ class EnumFormatTest : CompileFixture() {
                   - source: Item
                     target: api#/components/schemas/Item
                     direction: toTarget
-                    properties: {state: {members: {pending: 'urn:status:pending'}, unknown: keep}}
+                    properties:
+                      state: {source: state, members: {pending: 'urn:status:pending'}, unknown: keep}
                 """,
                 listOf("../test", "", "https://example.com/test", "urn:status:test").map { text ->
                     "q.Item(q.Status.of(\"$text\")).toItem()"
@@ -376,7 +392,11 @@ class EnumFormatTest : CompileFixture() {
             target: Shape
             direction: both
             variants: {"$dot": dot, "https://example.com/box": box}
-          - {source: api#/components/schemas/Dot, target: Dot, direction: both}
+          - source: api#/components/schemas/Dot
+            target: Dot
+            direction: both
+            properties:
+              size: {source: size}
           - {source: api#/components/schemas/Box, target: Box, direction: both}
         """
 

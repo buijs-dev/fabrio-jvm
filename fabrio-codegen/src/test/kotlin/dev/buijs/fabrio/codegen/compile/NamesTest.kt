@@ -14,6 +14,8 @@ package dev.buijs.fabrio.codegen.compile
 
 import dev.buijs.fabrio.codegen.api.ApiSettings
 import dev.buijs.fabrio.codegen.api.FabrioOptions
+import dev.buijs.fabrio.codegen.api.PropertyNaming
+import dev.buijs.fabrio.codegen.emit.identifier
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -59,12 +61,26 @@ class NamesTest : CompileFixture() {
                       size: {type: "decimal(4,2)", nullable: true}
                       status: {type: Status, nullable: true}
                 mappings:
-                  - {source: api#/components/schemas/Mark, target: Mark, direction: toTarget, properties: {q: {members: {"on": "on"}, fallback: "on"}}}
+                  - source: api#/components/schemas/Mark
+                    target: Mark
+                    direction: toTarget
+                    properties:
+                      q: {source: q, members: {"on": "on"}, fallback: "on"}
                   - source: api#/components/schemas/Doc
                     target: Doc
                     direction: toTarget
                     properties:
-                      status: {members: {"on": "on"}, fallback: "on"}
+                      dev: {source: dev}
+                      api: {source: api}
+                      q: {source: q}
+                      java: {source: java}
+                      in: {source: in}
+                      kotlin: {source: kotlin}
+                      tags: {source: tags}
+                      at: {source: at}
+                      size: {source: size}
+                      status: {source: status, members: {"on": "on"}, fallback: "on"}
+                    ignore: [${'$'}schema, a-b]
                 """,
                 listOf(
                     "api.model.Doc(\"d\", \"a\", \"q\", \"j\", \"i\", \"k\", tags = listOf(api.model.Mark(\"on\"))).toDoc()",
@@ -155,10 +171,16 @@ class NamesTest : CompileFixture() {
               "1thing": {"type": "object", "properties": {"id": $text}},
               "Unmapped": {"type": "object", "properties": {"line1": $text, "line_1": $text}},
               "Doc": {"type": "object", "properties": {"line1": $text, "line_1": $text, "statusCode": $text,
-                "status_code": $text, "a/b": $text, "state": {"type": "string", "enum": ["in-review", "in_review", "x"]}}}"""
+                "status_code": $text, "state": {"type": "string", "enum": ["in-review", "in_review", "x"]}}}"""
 
         // expect
-        assertThat(rejections(schemas, "types:\n  Doc: {kind: value, properties: {}}\n$MAPPINGS")).containsExactly(
+        assertThat(
+            rejections(
+                schemas,
+                "types:\n  Doc: {kind: value, properties: {}}\nmappings:\n  - {source: api#/components/schemas/Doc, " +
+                    "target: Doc, direction: both, ignore: [line1, line_1, statusCode, status_code, state]}",
+            ),
+        ).containsExactly(
             "RIALTO-G012 The schemas `order-item` of api and `order_item` of api give one Kotlin class, " +
                 "OrderItem /sources/api",
             "RIALTO-G012 The schema `1thing` gives the class 1thing, which is no name in Kotlin /sources/api",
@@ -167,7 +189,6 @@ class NamesTest : CompileFixture() {
             "RIALTO-G012 The properties `line1` and `line_1` of the schema `Doc` give one Kotlin name, line1 /sources/api",
             "RIALTO-G012 The properties `statusCode` and `status_code` of the schema `Doc` give one Kotlin name, " +
                 "statusCode /sources/api",
-            "RIALTO-G012 The property `a/b` of the schema `Doc` gives no name in Kotlin /sources/api",
             "RIALTO-G012 The values of `state` `in-review` and `in_review` of the schema `Doc` give one constant, " +
                 "IN_REVIEW /sources/api",
         )
@@ -190,8 +211,15 @@ class NamesTest : CompileFixture() {
         val required = names.indices.joinToString { "\"s$it\"" }
         val fields = names.indices.joinToString { "s$it: {type: Status}" }
         val members =
-            names.withIndex().joinToString { (index, name) -> "s$index: {members: {\"$name\": pending, OK: done}}" }
-        val constants = names.indices.joinToString { "api.model.properties.Other${it}Properties.`_`" }
+            names.withIndex().joinToString { (index, name) ->
+                "s$index: {source: s$index, members: {\"$name\": pending, OK: done}}"
+            }
+
+        val constants =
+            names.indices.joinToString { index ->
+                "api.model.properties.Other${index}Properties." + if (names[index] == "+") "PLUS" else "`_`"
+            }
+
         val pending = names.joinToString { "q.Status.Pending" }
 
         // when
@@ -208,6 +236,7 @@ class NamesTest : CompileFixture() {
                     target: Item
                     direction: both
                     properties: {$members}
+                    ignore: ["-"]
                 """,
                 listOf(
                     "listOf($constants)",
@@ -225,15 +254,105 @@ class NamesTest : CompileFixture() {
     }
 
     @Test
+    fun `each strategy for property names maps names that only a schema can have`() {
+        // given
+        val names = listOf("first-name", "\$type", "Id")
+        val schemas =
+            """"Doc": {"type": "object", "required": [${names.joinToString {
+                "\"$it\""
+            }}, "address.city"], "properties": {
+              ${names.joinToString { "\"$it\": {\"type\": \"string\"}" }}, "address.city": {"type": "string"},
+              "@id": {"type": "string"}}}"""
+        val types =
+            """
+            types:
+              Doc:
+                kind: value
+                properties:
+                  firstName: {type: string}
+                  kind: {type: string}
+                  id: {type: string}
+                  city: {type: string}
+            mappings:
+              - source: api#/components/schemas/Doc
+                target: Doc
+                direction: both
+                properties:
+                  firstName: {source: first-name}
+                  kind: {source: ${'$'}type}
+                  id: {source: Id}
+                  city: {source: address.city}
+                ignore: ["@id"]
+            """
+        val wire = "q.Doc(\"f\", \"k\", \"i\", \"c\").toDoc()"
+
+        fun outcomes(
+            strategy: PropertyNaming,
+            properties: List<String>,
+            mapped: Map<String, String> = emptyMap(),
+        ): List<String> {
+            val api = OPTIONS.api.copy(propertyNaming = strategy, nameMappings = mapped)
+            val read = properties.joinToString { "it.${identifier(it)}" }
+            return outcomes(
+                Build(schemas, types, options = OPTIONS.copy(api = api)),
+                listOf("$wire.let { listOf($read) }", "$wire.toDoc()"),
+            )
+        }
+
+        // expect
+        val expected = arrayOf("[f, k, i, c]", "Doc(firstName=f, kind=k, id=i, city=c)")
+        assertThat(outcomes(PropertyNaming.CAMEL_CASE, listOf("firstName", "dollarType", "id", "addressCity")))
+            .containsExactly(*expected)
+        assertThat(outcomes(PropertyNaming.SNAKE_CASE, listOf("first_name", "dollar_type", "id", "address_city")))
+            .containsExactly(*expected)
+        assertThat(
+            outcomes(
+                PropertyNaming.ORIGINAL,
+                listOf("first-name", "\$type", "Id", "town"),
+                mapped = mapOf("address.city" to "town"),
+            ),
+        ).containsExactly(*expected)
+    }
+
+    @Test
+    fun `an original name that Kotlin cannot have is rejected, and so are two inline enums of one class`() {
+        // given
+        val state = """{"type": "string", "enum": ["a"]}"""
+        val properties = listOf("a/b", "sent-at", "sent.at").joinToString { "\"$it\": $state" }
+        val schemas = """"Doc": {"type": "object", "properties": {$properties}}"""
+        val api =
+            OPTIONS.api.copy(
+                propertyNaming = PropertyNaming.ORIGINAL,
+                nameMappings = mapOf("sent.at" to "sent_at"),
+            )
+
+        // expect
+        assertThat(
+            rejections(
+                schemas,
+                "types:\n  Doc: {kind: value, properties: {}}\nmappings:\n  - {source: api#/components/schemas/Doc, " +
+                    "target: Doc, direction: both, ignore: [a/b, sent-at, sent.at]}",
+                OPTIONS.copy(api = api),
+            ),
+        ).containsExactly(
+            "RIALTO-G012 The properties `sent-at` and `sent.at` of the schema `Doc` give one constant, " +
+                "SENT_AT /sources/api",
+            "RIALTO-G012 The properties `sent-at` and `sent.at` of the schema `Doc` give one enum, " +
+                "Doc.SentAtEnum /sources/api",
+            "RIALTO-G012 The property `a/b` of the schema `Doc` gives no name in Kotlin /sources/api",
+        )
+    }
+
+    @Test
     fun `two values without a letter or digit still give one constant`() {
         // expect
         assertThat(
             rejections(
-                """"Doc": {"type": "object", "properties": {"-": {"type": "string"}, "+": {"type": "string"}}}""",
+                """"Doc": {"type": "object", "properties": {"-": {"type": "string"}, "/": {"type": "string"}}}""",
                 "types: {}",
             ),
         ).containsExactly(
-            "RIALTO-G012 The properties `-` and `+` of the schema `Doc` give one constant, _ /sources/api",
+            "RIALTO-G012 The properties `-` and `/` of the schema `Doc` give one constant, _ /sources/api",
         )
     }
 
@@ -263,7 +382,12 @@ class NamesTest : CompileFixture() {
                 types:
                   Item: {kind: value, properties: {name: {type: string}}}
                 mappings:
-                  - {source: api#/components/schemas/Item, target: Item, direction: toTarget, ignore: [q]}
+                  - source: api#/components/schemas/Item
+                    target: Item
+                    direction: toTarget
+                    properties:
+                      name: {source: name}
+                    ignore: [q, dev]
                 """,
                 listOf("api.model.Item(\"n\").toItem()"),
             )
@@ -295,7 +419,11 @@ class NamesTest : CompileFixture() {
                     direction: both
                     variants: {dot: dot, box: box}
                   - {source: api#/components/schemas/Dot, target: Dot, direction: both, ignore: [q]}
-                  - {source: api#/components/schemas/Box, target: Box, direction: both}
+                  - source: api#/components/schemas/Box
+                    target: Box
+                    direction: both
+                    properties:
+                      size: {source: size}
                 """,
                 listOf(
                     "(api.model.Dot(\"dot\") as api.model.Shape).toShape()",
@@ -307,7 +435,6 @@ class NamesTest : CompileFixture() {
         assertThat(outcomes).containsExactly("Dot", "Box(dev=box, size=00000000-0000-0000-0000-000000000001)")
     }
 
-    // The constant of the discriminator is a property of the class, though no field of the mapping.
     @Test
     fun `a discriminator of the domain that the wire does not have does not hide a package`() {
         // when
@@ -321,7 +448,11 @@ class NamesTest : CompileFixture() {
                   Box: {kind: value, properties: {}}
                   Shape: {kind: union, discriminator: dev, variants: {dot: Dot, box: Box}}
                 mappings:
-                  - {source: Dot, target: api#/components/schemas/Dot, direction: toTarget}
+                  - source: Dot
+                    target: api#/components/schemas/Dot
+                    direction: toTarget
+                    properties:
+                      size: {source: size}
                 """,
                 listOf("q.Dot(java.util.UUID(0, 1).toString()).toDot()"),
             )
@@ -391,7 +522,11 @@ class NamesTest : CompileFixture() {
                 types:
                   Item: {kind: value, properties: {state: {type: json}}}
                 mappings:
-                  - {source: api#/components/schemas/Item, target: Item, direction: both}
+                  - source: api#/components/schemas/Item
+                    target: Item
+                    direction: both
+                    properties:
+                      state: {source: state}
                 """,
                 options = OPTIONS.copy(api = ApiSettings("$root.api", "$root.model")),
             )
@@ -424,7 +559,9 @@ class NamesTest : CompileFixture() {
                   - source: api#/components/schemas/Item
                     target: Item
                     direction: both
-                    properties: {state: {members: {A: first, B: second}}}
+                    properties:
+                      state: {source: state, members: {A: first, B: second}}
+                    ignore: [$alias]
                 """,
                 options = OPTIONS.copy(api = ApiSettings("$root.api", "$root.model")),
             )
@@ -448,7 +585,8 @@ class NamesTest : CompileFixture() {
                   - source: api#/components/schemas/Item
                     target: Item
                     direction: both
-                    properties: {state: {members: {'': none, B: b}}}
+                    properties:
+                      state: {source: state, members: {'': none, B: b}}
                 """,
                 listOf(
                     "q.Item(q.Status.None).toItem()",
@@ -464,6 +602,8 @@ class NamesTest : CompileFixture() {
     private companion object {
         const val NOTE = """"Doc": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}"""
 
-        const val MAPPINGS = "mappings:\n  - {source: api#/components/schemas/Doc, target: Doc, direction: both}"
+        const val MAPPINGS =
+            "mappings:\n  - {source: api#/components/schemas/Doc, target: Doc, direction: both, " +
+                "properties: {id: {source: id}}}"
     }
 }

@@ -114,6 +114,8 @@ class TypeIndexMappingTest {
             - source: api#/components/schemas/Money
               target: MoneyAmount
               direction: toTarget
+              properties:
+                amount: {source: amount}
               ignore: [priority]
             shapes:
               MoneyAmount: {source: Money, properties: {amount: {role: caller}}}
@@ -140,7 +142,9 @@ class TypeIndexMappingTest {
               target: Money
               direction: toTarget
               properties:
+                amount: {source: amount}
                 priority:
+                  source: priority
                   members: {NORMAL: standard, RUSH: express}
             """.trimIndent() + "\n"
 

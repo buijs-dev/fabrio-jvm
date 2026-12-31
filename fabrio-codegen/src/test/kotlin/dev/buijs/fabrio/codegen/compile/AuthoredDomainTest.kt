@@ -45,7 +45,7 @@ class AuthoredDomainTest : CompileFixture() {
     fun `an identity gives no entity, so the mapping toward the domain is rejected unless it converts the property`() {
         // given
         val converter =
-            ", properties: {zone: {converter: {toTarget: q.Zones}}, zones: {custom: true}, whole: {custom: true}}"
+            "zone: {source: zone, converter: {toTarget: q.Zones}}, zones: {custom: true}, depot: {source: depot}, whole: {custom: true}"
         val options = codeFirst("Zone", "DepotId", "Depot", "Sheet")
 
         // expect
@@ -75,7 +75,12 @@ class AuthoredDomainTest : CompileFixture() {
                       Shape: {kind: union, discriminator: kind, variants: {box: Box, dot: Dot}}
                     mappings:
                       - {source: api#/components/schemas/Shape, target: Shape, direction: both, variants: {box: box, dot: dot}}
-                      - {source: api#/components/schemas/Box, target: Box, direction: both}
+                      - source: api#/components/schemas/Box
+                        target: Box
+                        direction: both
+                        properties:
+                          kind: {source: kind}
+                          size: {source: size}
                       - {source: api#/components/schemas/Dot, target: Dot, direction: both}
                     """,
                     authored =
@@ -122,7 +127,8 @@ class AuthoredDomainTest : CompileFixture() {
                       - source: api#/components/schemas/Item
                         target: Item
                         direction: both
-                        properties: {tag: {members: {F: fresh}, unknown: keep}}
+                        properties:
+                          tag: {source: tag, members: {F: fresh}, unknown: keep}
                     """,
                     authored =
                         """
@@ -147,7 +153,8 @@ class AuthoredDomainTest : CompileFixture() {
 
     private fun sections(
         direction: String,
-        rules: String = "",
+        properties: String =
+            "zone: {source: zone}, zones: {source: zones}, depot: {source: depot}, whole: {source: whole}",
     ) = """
         types:
           Zone: {kind: entity, identity: [id], properties: {id: {type: uuid}}}
@@ -161,8 +168,12 @@ class AuthoredDomainTest : CompileFixture() {
               depot: {type: Depot, relation: reference, nullable: true}
               whole: {type: Zone, relation: reference}
         mappings:
-          - {source: api#/components/schemas/Sheet, target: Sheet, direction: $direction$rules}
-          - {source: api#/components/schemas/Zone, target: Zone, direction: toSource}
+          - {source: api#/components/schemas/Sheet, target: Sheet, direction: $direction, properties: {$properties}}
+          - source: api#/components/schemas/Zone
+            target: Zone
+            direction: toSource
+            properties:
+              id: {source: id}
         """
 
     /** Returns the options of a build with a type index for the authored classes [types] in the package `q`. */

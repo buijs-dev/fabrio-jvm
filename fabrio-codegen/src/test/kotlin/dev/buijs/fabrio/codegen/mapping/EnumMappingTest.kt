@@ -222,6 +222,7 @@ class EnumMappingTest {
             |  direction: $direction
             |  properties:
             |    priority:
+            |      source: priority
             |      members: $members$unknownKey
             |
             """.trimMargin(),

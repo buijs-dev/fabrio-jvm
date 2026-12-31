@@ -78,9 +78,10 @@ internal class KotlinTypes(
         owner: TypeIr,
         name: String,
     ): FieldSpec {
-        // An authored variant can hold its discriminator as any other value; a generated one has it as a constant.
-        if (names is DomainNames.Generated && name in held.discriminators(owner)) {
-            return FieldSpec(KotlinType.Simple(scalar(Scalar.STRING)), constant = true)
+        // An authored variant can hold its discriminator as any other value; a generated one does not have it.
+        val constants = if (names is DomainNames.Generated) held.discriminators(owner)[name].orEmpty() else emptyList()
+        if (constants.isNotEmpty()) {
+            return FieldSpec(KotlinType.Simple(scalar(Scalar.STRING)), constants = constants)
         }
 
         val property = owner.properties.getValue(name)
@@ -120,9 +121,6 @@ internal class KotlinTypes(
 
     /** Returns the type that holds the identity of the entity or entities in [type], or `null` when there are none. */
     fun identified(type: TypeRef): TypeRef? = held.identified(type)
-
-    /** Returns the properties that a generated class of [type] has as a constant, the discriminators of its unions. */
-    fun discriminators(type: TypeIr): Set<String> = held.discriminators(type)
 
     /** Returns whether [union] maps toward the domain, which a union with an entity does not. */
     fun mapsTowardDomain(union: TypeIr.Union): Boolean =

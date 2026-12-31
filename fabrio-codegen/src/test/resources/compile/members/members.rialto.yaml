@@ -22,10 +22,10 @@ mappings:
     target: Shelf
     direction: both
     properties:
-      list: {members: {s: small, l: large}}
-      set: {members: {s: small, l: large}}
-      map: {members: {s: small, l: large}}
-      maybe: {members: {s: small, l: large}}
-      named: {members: {s: small, l: large}}
-      rest: {members: {s: small, l: large}, fallback: large}
-      tags: {members: {F: fresh, X: sold}, unknown: keep}
+      list: {source: list, members: {s: small, l: large}}
+      set: {source: set, members: {s: small, l: large}}
+      map: {source: map, members: {s: small, l: large}}
+      maybe: {source: maybe, members: {s: small, l: large}}
+      named: {source: named, members: {s: small, l: large}}
+      rest: {source: rest, members: {s: small, l: large}, fallback: large}
+      tags: {source: tags, members: {F: fresh, X: sold}, unknown: keep}

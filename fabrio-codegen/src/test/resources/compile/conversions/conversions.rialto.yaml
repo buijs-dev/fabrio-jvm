@@ -48,3 +48,40 @@ mappings:
   - source: api#/components/schemas/Reading
     target: Reading
     direction: both
+    properties:
+      flag: {source: flag}
+      i32Long: {source: i32Long}
+      i32Decimal: {source: i32Decimal}
+      i32Double: {source: i32Double}
+      i64Int: {source: i64Int}
+      i64Decimal: {source: i64Decimal}
+      i64Text: {source: i64Text}
+      decimalInt: {source: decimalInt}
+      decimalLong: {source: decimalLong}
+      decimalText: {source: decimalText}
+      f64Int: {source: f64Int}
+      f64Long: {source: f64Long}
+      f64Decimal: {source: f64Decimal}
+      textUuid: {source: textUuid}
+      textDateTime: {source: textDateTime}
+      textDate: {source: textDate}
+      textUri: {source: textUri}
+      uuidText: {source: uuidText}
+      dateText: {source: dateText}
+      time: {source: time}
+      textTime: {source: textTime}
+      local: {source: local}
+      localFormat: {source: localFormat}
+      zoned: {source: zoned}
+      instantDateTime: {source: instantDateTime}
+      instantText: {source: instantText}
+      offsetText: {source: offsetText}
+      duration: {source: duration}
+      period: {source: period}
+      bytes: {source: bytes}
+      ids: {source: ids}
+      ref: {source: ref}
+      blob: {source: blob}
+      anything: {source: anything}
+      i32Plain: {source: i32Plain}
+      maybe: {source: maybe}

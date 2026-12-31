@@ -19,8 +19,9 @@ import dev.buijs.rialto.core.model.api.MappingDuplicatePolicy
 /**
  * One field of a domain class, with its [type] and whether it is [nullable].
  *
- * @property constant whether the class has the field as a constant, so that no value of the wire is given to it. This
- * is the discriminator that a generated variant of a union declares.
+ * @property constants the values of a discriminator that a variant of a union declares but its generated class does not
+ * have. The mapper writes the value itself, and reads none. There is more than one when two unions give another value,
+ * which [dev.buijs.fabrio.codegen.mapping.UnionConflicts] rejects. The list is empty for a field that the class has.
  * @property identity the identity that is sent for a `relation: reference`, when an authored class holds the entity
  * itself
  * @property wraps the type that a value class holds in its property `value`, also for the value class of [identity]
@@ -40,7 +41,7 @@ import dev.buijs.rialto.core.model.api.MappingDuplicatePolicy
 internal data class FieldSpec(
     val type: KotlinType,
     val nullable: Boolean = false,
-    val constant: Boolean = false,
+    val constants: List<String> = emptyList(),
     val identity: Identity? = null,
     val wraps: KotlinType? = null,
     val patch: Boolean = false,

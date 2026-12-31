@@ -46,7 +46,10 @@ mappings:
     target: Order
     direction: both
     properties:
-      status: {members: {open: open, closed: closed}}
+      id: {source: id}
+      status: {source: status, members: {open: open, closed: closed}}
+      total: {source: total}
+      note: {source: note}
 storage:
   Order:
     table: db#orders

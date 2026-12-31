@@ -55,7 +55,7 @@ abstract class CompileFixture : GenerationFixture() {
         val models =
             ir.sources.values
                 .filterIsInstance<SourceIr.Document>()
-                .map { WireModelSource(it, modelPackage).render() }
+                .map { WireModelSource(it, build.options.apiFor(it.name)).render() }
         val root = directory.resolve("generated")
         val sources =
             result.files.map { write(root.resolve(it.path), it.content) } +

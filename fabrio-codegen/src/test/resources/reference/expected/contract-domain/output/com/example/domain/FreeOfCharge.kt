@@ -4,7 +4,4 @@
 package com.example.domain
 
 /** Nothing to pay. */
-data object FreeOfCharge : com.example.domain.Payment {
-    override val method: kotlin.String
-        get() = "free"
-}
+data object FreeOfCharge : com.example.domain.Payment

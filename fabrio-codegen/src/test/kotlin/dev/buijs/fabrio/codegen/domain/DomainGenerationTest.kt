@@ -222,7 +222,7 @@ class DomainGenerationTest {
     }
 
     @Test
-    fun `a union of entities is a sealed interface with the discriminator and the identity they share`() {
+    fun `a union of entities is a sealed interface with the identity they share, without the discriminator`() {
         // expect
         assertThat(files.getValue("q/Vehicle.kt")).isEqualTo(
             """
@@ -232,7 +232,6 @@ class DomainGenerationTest {
             package q
 
             sealed interface Vehicle {
-                val kind: kotlin.String
                 /** The plate. */
                 val id: q.VehicleId
             }
@@ -241,7 +240,7 @@ class DomainGenerationTest {
     }
 
     @Test
-    fun `a variant holds its discriminator value, and overrides the identity of the union`() {
+    fun `a variant overrides the identity of the union, and has no discriminator`() {
         // expect
         assertThat(files.getValue("q/Car.kt")).isEqualTo(
             """
@@ -254,10 +253,7 @@ class DomainGenerationTest {
                 /** The plate. */
                 override val id: q.VehicleId,
                 val seats: kotlin.Int,
-            ) : q.Vehicle {
-                override val kind: kotlin.String
-                    get() = "car"
-            }
+            ) : q.Vehicle
             """.trimIndent() + "\n",
         )
     }
@@ -399,28 +395,20 @@ class DomainGenerationTest {
         // expect
         assertThat(files.getValue("q/Payment.kt")).endsWith(
             """
-            sealed interface Payment {
-                val method: kotlin.String
-            }
+            sealed interface Payment
             """.trimIndent() + "\n",
         )
         assertThat(files.getValue("q/Card.kt")).endsWith(
             """
             data class Card(
                 val last4: kotlin.String,
-            ) : q.Payment {
-                override val method: kotlin.String
-                    get() = "card"
-            }
+            ) : q.Payment
             """.trimIndent() + "\n",
         )
         assertThat(files.getValue("q/Cash.kt")).endsWith(
             """
             /** Paid at the counter. */
-            data object Cash : q.Payment {
-                override val method: kotlin.String
-                    get() = "cash"
-            }
+            data object Cash : q.Payment
             """.trimIndent() + "\n",
         )
     }
@@ -479,7 +467,7 @@ class DomainGenerationTest {
     }
 
     @Test
-    fun `a keyword, a shared discriminator, a text with escapes and a comment mark give valid Kotlin`() {
+    fun `a keyword, a variant of two unions and a comment mark give valid Kotlin`() {
         // given
         val contract = directory.resolve("names.rialto.yaml")
         contract.writeText(
@@ -498,8 +486,8 @@ class DomainGenerationTest {
                   parts: {type: "list<Part>", relation: owned, uniqueItems: true}
               Dot: {kind: value, properties: {size: {type: int32}}}
               Pin: {kind: value, properties: {at: {type: string}}}
-              Shape: {kind: union, discriminator: kind, variants: {"d\"o${'$'}t\n": Dot, pin: Pin}}
-              Form: {kind: union, discriminator: kind, variants: {"d\"o${'$'}t\n": Dot, pin: Pin}}
+              Shape: {kind: union, discriminator: kind, variants: {dot: Dot, pin: Pin}}
+              Form: {kind: union, discriminator: kind, variants: {point: Dot, pin: Pin}}
             """.trimIndent(),
         )
 
@@ -515,10 +503,7 @@ class DomainGenerationTest {
             "val OBJECT_MAX_LENGTH = dev.buijs.fabrio.validation.api.Constraint.MaxLength(3)\n",
             "val PARTS_UNIQUE_ITEMS = dev.buijs.fabrio.validation.api.Constraint.UniqueItems<q.Part> { it.`object` }\n",
         )
-        // A variant of two unions with one discriminator and one value holds it once.
-        assertThat(generated.getValue("q/Dot.kt")).containsOnlyOnce("override val kind").contains(
-            "get() = \"d\\\"o\\\$t\\n\"",
-        )
+        assertThat(generated.getValue("q/Dot.kt")).endsWith(") : q.Shape, q.Form\n")
     }
 
     private fun contract(): Path {

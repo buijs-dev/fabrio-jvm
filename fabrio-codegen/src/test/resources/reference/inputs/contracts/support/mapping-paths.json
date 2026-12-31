@@ -63,6 +63,10 @@
           "scoreSet": {
             "type": "boolean"
           },
+          "loadoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "loadoutAttributes": {
             "type": "object",
             "additionalProperties": true

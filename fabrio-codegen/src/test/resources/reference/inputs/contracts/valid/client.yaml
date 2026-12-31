@@ -34,7 +34,13 @@ errors:
     field: {location: /pointer, code: /code, detail: /detail}
     locationFormat: pointer
 mappings:
-  - {source: api#/components/schemas/Task, target: Task, direction: both}
+  - source: api#/components/schemas/Task
+    target: Task
+    direction: both
+    properties:
+      id: {source: id}
+      title: {source: title}
+      done: {source: done}
 operations:
   listTasks:
     rest: api#/paths/~1tasks/get

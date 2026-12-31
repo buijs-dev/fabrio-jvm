@@ -40,7 +40,14 @@ class CommandMappingTest : CompileFixture() {
                       depot: {type: Depot, relation: reference}
                       byName: {type: "map<string, Zone?>", relation: reference}
                 mappings:
-                  - {source: api#/components/schemas/Sheet, target: Sheet, direction: both}
+                  - source: api#/components/schemas/Sheet
+                    target: Sheet
+                    direction: both
+                    properties:
+                      zone: {source: zone}
+                      zones: {source: zones}
+                      depot: {source: depot}
+                      byName: {source: byName}
                 """,
                 listOf(
                     "api.model.Sheet($ID, listOf(\"$UUID\"), \"d\", mapOf(\"a\" to \"$UUID\", \"b\" to null)).toSheet()",
@@ -109,7 +116,9 @@ class CommandMappingTest : CompileFixture() {
                   - source: api#/components/schemas/PutNote
                     target: PutNote
                     direction: toTarget
-                    properties: {body: {converter: {toTarget: q.OrEmpty, nulls: pass}}}
+                    properties:
+                      title: {source: title}
+                      body: {source: body, converter: {toTarget: q.OrEmpty, nulls: pass}}
                 """,
                 listOf(
                     "api.model.PutNote(Presence.of(\"t\")).toUpdateNote(q.PutNoteMappings())",
@@ -201,7 +210,12 @@ class CommandMappingTest : CompileFixture() {
                   ${if (command == "create") "name: {role: caller}" else "note: {role: caller}"}
                   ${if (command == "create") "note: {role: caller}" else ""}
             mappings:
-              - {source: api#/components/schemas/SendThing, target: SendThing, direction: toTarget}
+              - source: api#/components/schemas/SendThing
+                target: SendThing
+                direction: toTarget
+                properties:
+                  name: {source: name}
+                ignore: [note]
             """
         val patch = "update\n                strategy: merge-patch"
         val replace = "update\n                strategy: replace"
@@ -234,11 +248,11 @@ class CommandMappingTest : CompileFixture() {
         assertThat(patched).containsExactly("UpdateThing(name=Value(value=n), note=Unset)")
         assertThat(rejections(NAMED, sections("create", nullable = false))).containsExactly(
             "RIALTO-G009 Mapping api#/components/schemas/SendThing to SendThing gives `note` of CreateThingCommand " +
-                "no value: the schema has no property for it (M2.1) /mappings/0",
+                "no value: the mapping names no property of the schema for it (M2.1) /mappings/0",
         )
         assertThat(rejections(NAMED, sections(replace, nullable = true))).containsExactly(
             "RIALTO-G009 Mapping api#/components/schemas/SendThing to SendThing gives `note` of UpdateThing no " +
-                "value: the schema has no property for it (M2.1) /mappings/0",
+                "value: the mapping names no property of the schema for it (M2.1) /mappings/0",
         )
     }
 
@@ -301,8 +315,13 @@ class CommandMappingTest : CompileFixture() {
                 target: PutThing
                 direction: toTarget
                 properties:
-                  status: {members: {d-1: draft, e: done}}
-                  code: {converter: {toTarget: q.Trim}}
+                  count: {source: count}
+                  status: {source: status, members: {d-1: draft, e: done}}
+                  at: {source: at}
+                  addr: {source: addr}
+                  addrs: {source: addrs}
+                  code: {source: code, converter: {toTarget: q.Trim}}
+                  seen: {source: seen}
               - {source: api#/components/schemas/Addr, target: Addr, direction: toTarget, properties: {city: {custom: true}}}
             """
 
@@ -366,8 +385,20 @@ class CommandMappingTest : CompileFixture() {
                   tags: {role: caller, as: identity}
                   zones: {role: caller, as: identity}
             mappings:
-              - {source: api#/components/schemas/CreateSheet, target: CreateSheet, direction: toTarget}
-              - {source: api#/components/schemas/PatchSheet, target: PatchSheet, direction: toTarget}
+              - source: api#/components/schemas/CreateSheet
+                target: CreateSheet
+                direction: toTarget
+                properties:
+                  fixed: {source: fixed}
+                  tags: {source: tags}
+                  zones: {source: zones}
+              - source: api#/components/schemas/PatchSheet
+                target: PatchSheet
+                direction: toTarget
+                properties:
+                  fixed: {source: fixed}
+                  tags: {source: tags}
+                  zones: {source: zones}
             """
 
         val SHEETS_AUTHORED =
@@ -421,7 +452,7 @@ class CommandMappingTest : CompileFixture() {
                 direction: toTarget
                 properties:
                   zone: {source: zone_ref}
-                  depot: {converter: {toTarget: q.Upper}}
+                  depot: {source: depot, converter: {toTarget: q.Upper}}
                   bay: {custom: true}
             """
 

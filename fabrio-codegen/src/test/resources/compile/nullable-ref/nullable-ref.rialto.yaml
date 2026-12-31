@@ -12,5 +12,14 @@ types:
       tag: {type: Tag, nullable: true}
       tags: {type: "list<Tag?>"}
 mappings:
-  - {source: api#/components/schemas/Holder, target: Holder, direction: both}
-  - {source: api#/components/schemas/Tag, target: Tag, direction: both}
+  - source: api#/components/schemas/Holder
+    target: Holder
+    direction: both
+    properties:
+      tag: {source: tag}
+      tags: {source: tags}
+  - source: api#/components/schemas/Tag
+    target: Tag
+    direction: both
+    properties:
+      name: {source: name}

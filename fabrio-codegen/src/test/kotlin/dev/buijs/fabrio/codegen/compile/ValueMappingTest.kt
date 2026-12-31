@@ -43,7 +43,13 @@ class ValueMappingTest : CompileFixture() {
                     source: Trip
                     properties: {name: ends.name, city: addr.at, stop: stops.name}
                 mappings:
-                  - {source: api#/components/schemas/View, target: View, direction: both}
+                  - source: api#/components/schemas/View
+                    target: View
+                    direction: both
+                    properties:
+                      name: {source: name}
+                      city: {source: city}
+                      stop: {source: stop}
                 """,
                 listOf(
                     "api.model.View(\"n\", Presence.of(null), Presence.absent()).toView()",
@@ -78,7 +84,12 @@ class ValueMappingTest : CompileFixture() {
                   Box: {kind: value, properties: {item: {type: Item, nullable: true}, name: {type: string, minLength: 3}}}
                   View: {kind: projection, source: Box, properties: {label: name, code: item.code}}
                 mappings:
-                  - {source: api#/components/schemas/View, target: View, direction: both}
+                  - source: api#/components/schemas/View
+                    target: View
+                    direction: both
+                    properties:
+                      label: {source: label}
+                      code: {source: code}
                 """,
                 listOf(
                     "api.model.View(\"abc\").toView()",
@@ -109,7 +120,9 @@ class ValueMappingTest : CompileFixture() {
                   - source: api#/components/schemas/Doc
                     target: Doc
                     direction: toTarget
-                    properties: {name: {source: alias}}
+                    properties:
+                      name: {source: alias}
+                    ignore: [name, note]
                 """,
                 listOf("api.model.Doc(\"wrong\", \"right\").toDoc()"),
             )
@@ -140,7 +153,11 @@ class ValueMappingTest : CompileFixture() {
                   - source: api#/components/schemas/Doc
                     target: Doc
                     direction: toTarget
-                    properties: {addr: {converter: {toTarget: q.City}}, name: {source: name}, alias: {source: name}}
+                    properties:
+                      addr: {source: addr, converter: {toTarget: q.City}}
+                      raw: {source: raw}
+                      name: {source: name}
+                      alias: {source: name}
                 """,
                 listOf("api.model.Doc(api.model.Addr(\"x\"), api.model.Addr(\"y\"), \"n\").toDoc()"),
                 authored = "object City { fun convert(value: api.model.Addr): String = value.city.toString() }",
@@ -179,7 +196,7 @@ class ValueMappingTest : CompileFixture() {
     }
 
     @Test
-    fun `a variant that declares its discriminator has it as a constant, not as a value of the wire`() {
+    fun `a generated variant that declares its discriminator does not have it, and writes its value to the wire`() {
         // when
         val outcomes =
             outcomes(
@@ -192,7 +209,11 @@ class ValueMappingTest : CompileFixture() {
                 mappings:
                   - {source: api#/components/schemas/Shape, target: Shape, direction: both, variants: {dot: dot, "b${'$'}x": "box${'$'}1"}}
                   - {source: api#/components/schemas/Dot, target: Dot, direction: both}
-                  - {source: api#/components/schemas/Box, target: Box, direction: both}
+                  - source: api#/components/schemas/Box
+                    target: Box
+                    direction: both
+                    properties:
+                      size: {source: size}
                 """,
                 listOf(
                     "(api.model.Box(\"any\", 3) as api.model.Shape).toShape()",
@@ -234,12 +255,28 @@ class ValueMappingTest : CompileFixture() {
                   H1: {kind: value, properties: {shape: {type: Shape}}}
                   H2: {kind: value, properties: {shapes: {type: "list<Shape>"}}}
                 mappings:
-                  - {source: api#/components/schemas/H1, target: H1, direction: both}
-                  - {source: api#/components/schemas/H2, target: H2, direction: both}
+                  - source: api#/components/schemas/H1
+                    target: H1
+                    direction: both
+                    properties:
+                      shape: {source: shape}
+                  - source: api#/components/schemas/H2
+                    target: H2
+                    direction: both
+                    properties:
+                      shapes: {source: shapes}
                   - {source: api#/components/schemas/Shape, target: Shape, direction: both, variants: {dot: dot, pin: pin}}
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: both}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: both
+                    properties:
+                      size: {source: size}
                   - {source: api#/components/schemas/Detail, target: Shape, direction: both, variants: {dot: dot, pin: pin}}
-                  - {source: api#/components/schemas/DotDetail, target: Dot, direction: both}
+                  - source: api#/components/schemas/DotDetail
+                    target: Dot
+                    direction: both
+                    properties:
+                      size: {source: size}
                   - {source: api#/components/schemas/Pin, target: Pin, direction: both}
                 """,
                 listOf(
@@ -276,8 +313,8 @@ class ValueMappingTest : CompileFixture() {
               Person: {kind: entity, identity: [id], properties: {id: {type: uuid}}}
               Item: {kind: value, properties: {owner: {type: Person$owner}}}
             mappings:
-              - {source: api#/components/schemas/Item, target: Item, direction: $direction}
-              - {source: api#/components/schemas/Person, target: Person, direction: $direction}
+              - {source: api#/components/schemas/Item, target: Item, direction: $direction, properties: {owner: {source: owner}}}
+              - {source: api#/components/schemas/Person, target: Person, direction: $direction, properties: {id: {source: id}}}
             """
 
         fun rejected(
@@ -328,9 +365,18 @@ class ValueMappingTest : CompileFixture() {
               Book: {kind: value, properties: {title: {type: string}, author: {type: Author, nullable: true}}}
               Shop: {kind: value, properties: {book: {type: Book}}}
             mappings:
-              - {source: api#/components/schemas/Shop, target: Shop, direction: both}
-              - {source: api#/components/schemas/Author, target: Author, direction: both, properties: {name: {custom: $custom}}}
-              - {source: api#/components/schemas/Book, target: Book, direction: both}
+              - source: api#/components/schemas/Shop
+                target: Shop
+                direction: both
+                properties:
+                  book: {source: book}
+              - {source: api#/components/schemas/Author, target: Author, direction: both, properties: {name: {custom: $custom}, book: {source: book}}}
+              - source: api#/components/schemas/Book
+                target: Book
+                direction: both
+                properties:
+                  title: {source: title}
+                  author: {source: author}
             """
 
         // when
