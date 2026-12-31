@@ -42,8 +42,15 @@ mappings:
     target: Parcel
     direction: both
     properties:
-      size: {members: {small: small, large: large}}
-  - {source: api#/components/schemas/Label, target: Label, direction: both}
+      id: {source: id}
+      size: {source: size, members: {small: small, large: large}}
+      weight: {source: weight}
+  - source: api#/components/schemas/Label
+    target: Label
+    direction: both
+    properties:
+      carrier: {source: carrier}
+      code: {source: code}
 operations:
   registerParcel:
     rest: api#/paths/~1parcels/post

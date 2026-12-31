@@ -22,6 +22,7 @@ package com.example.api.model.properties
 internal object MatchProperties {
     const val ID = "id"
     const val LOADOUT_ATTRIBUTES = "loadoutAttributes"
+    const val LOADOUT_ID = "loadoutId"
     const val NAME = "name"
     const val SCORE = "score"
     const val SCORE_SET = "scoreSet"

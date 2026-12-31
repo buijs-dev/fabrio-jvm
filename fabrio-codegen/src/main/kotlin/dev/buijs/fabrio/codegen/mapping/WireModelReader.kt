@@ -55,7 +55,7 @@ internal class WireModelReader(
                 val enumClass = naming.inlineEnumName(className, specName)
                 WireProperty(
                     specName = specName,
-                    name = WireNaming.propertyName(specName),
+                    name = naming.propertyName(specName),
                     type = PropertyType(enumClass).of(property),
                     required = specName in schema.required,
                     nullable = property.nullable,

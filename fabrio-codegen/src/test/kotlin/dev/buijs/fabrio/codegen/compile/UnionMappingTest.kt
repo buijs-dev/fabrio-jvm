@@ -36,9 +36,21 @@ class UnionMappingTest : CompileFixture() {
                     target: Shape
                     direction: toTarget
                     variants: {dot: dot, spot: dot, box: box}
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: toTarget}
-                  - {source: api#/components/schemas/Spot, target: Dot, direction: toTarget}
-                  - {source: api#/components/schemas/Box, target: Box, direction: toTarget}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: toTarget
+                    properties:
+                      size: {source: size}
+                  - source: api#/components/schemas/Spot
+                    target: Dot
+                    direction: toTarget
+                    properties:
+                      size: {source: size}
+                  - source: api#/components/schemas/Box
+                    target: Box
+                    direction: toTarget
+                    properties:
+                      size: {source: size}
                 """,
                 listOf(
                     "(api.model.Dot(\"dot\", \"1\") as api.model.Item).toShape()",
@@ -65,8 +77,16 @@ class UnionMappingTest : CompileFixture() {
                     target: Shape
                     direction: toTarget
                     variants: {dot: dot, point: dot, box: box}
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: toTarget}
-                  - {source: api#/components/schemas/Box, target: Box, direction: toTarget}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: toTarget
+                    properties:
+                      size: {source: size}
+                  - source: api#/components/schemas/Box
+                    target: Box
+                    direction: toTarget
+                    properties:
+                      size: {source: size}
                 """,
             )
 
@@ -97,9 +117,21 @@ class UnionMappingTest : CompileFixture() {
                     target: Shape
                     direction: both
                     variants: {dot: dot, spot: spot, box: box}
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: both}
-                  - {source: api#/components/schemas/Dot, target: Spot, direction: both}
-                  - {source: api#/components/schemas/Box, target: Box, direction: both}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: both
+                    properties:
+                      size: {source: size}
+                  - source: api#/components/schemas/Dot
+                    target: Spot
+                    direction: both
+                    properties:
+                      size: {source: size}
+                  - source: api#/components/schemas/Box
+                    target: Box
+                    direction: both
+                    properties:
+                      size: {source: size}
                 """,
             ),
         ).containsExactly(
@@ -178,9 +210,21 @@ class UnionMappingTest : CompileFixture() {
                     target: Shape
                     direction: toTarget
                     variants: {dot: dot, spot: dot, box: box}
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: both}
-                  - {source: api#/components/schemas/Spot, target: Dot, direction: toTarget}
-                  - {source: api#/components/schemas/Box, target: Box, direction: both}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: both
+                    properties:
+                      size: {source: size}
+                  - source: api#/components/schemas/Spot
+                    target: Dot
+                    direction: toTarget
+                    properties:
+                      size: {source: size}
+                  - source: api#/components/schemas/Box
+                    target: Box
+                    direction: both
+                    properties:
+                      size: {source: size}
                 """,
                 listOf("q.Dot(\"1\").toDot()", "q.Box(\"1\").toBox()"),
             )
@@ -199,8 +243,16 @@ class UnionMappingTest : CompileFixture() {
             """
             $TYPES
             mappings:
-              - {source: api#/components/schemas/Dot, target: Dot, direction: both}
-              - {source: api#/components/schemas/Box, target: Box, direction: both}
+              - source: api#/components/schemas/Dot
+                target: Dot
+                direction: both
+                properties:
+                  size: {source: size}
+              - source: api#/components/schemas/Box
+                target: Box
+                direction: both
+                properties:
+                  size: {source: size}
             """
         val calls = listOf("q.Dot(\"1\").toDot()", "q.Box(\"1\").toBox()")
 
@@ -238,13 +290,75 @@ class UnionMappingTest : CompileFixture() {
                 types:
                   Dot: {kind: value, properties: {kind: {type: string}, size: {type: string}}}
                 mappings:
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: both}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: both
+                    properties:
+                      kind: {source: kind}
+                      size: {source: size}
                 """,
                 listOf("q.Dot(\"own\", \"1\").toDot()"),
             )
 
         // then
         assertThat(outcomes).containsExactly("Dot(kind=own, size=1)")
+    }
+
+    @Test
+    fun `a mapping that names the discriminator of the contract writes the value of the variant`() {
+        // when
+        val outcomes =
+            outcomes(
+                PLAIN_DOT,
+                """
+                types:
+                  Dot: {kind: value, properties: {kind: {type: string}, size: {type: string}}}
+                  Box: {kind: value, properties: {}}
+                  Shape: {kind: union, discriminator: kind, variants: {"d${'$'}t": Dot, box: Box}}
+                mappings:
+                  - source: Dot
+                    target: api#/components/schemas/Dot
+                    direction: both
+                    properties:
+                      type: {source: kind}
+                      size: {source: size}
+                """,
+                listOf("q.Dot(\"1\").toDot()", "api.model.Dot(\"any\", \"2\").toDot()"),
+            )
+
+        // then
+        assertThat(outcomes).containsExactly("Dot(type=d${'$'}t, size=1)", "Dot(size=2)")
+    }
+
+    @Test
+    fun `a mapping that names a discriminator of the contract with two values is rejected, unless it is custom`() {
+        // given
+        val types =
+            """
+            types:
+              Dot: {kind: value, properties: {kind: {type: string}, size: {type: string}}}
+              Box: {kind: value, properties: {}}
+              Shape: {kind: union, discriminator: kind, variants: {dot: Dot, box: Box}}
+              Form: {kind: union, discriminator: kind, variants: {point: Dot, box: Box}}
+            mappings:
+              - source: Dot
+                target: api#/components/schemas/Dot
+                direction: toTarget
+                properties:
+                  size: {source: size}
+            """.trimIndent()
+
+        // expect
+        assertThat(rejections(PLAIN_DOT, "$types\n      type: {source: kind}")).containsExactly(
+            "RIALTO-G013 The mapper of the schema Dot writes `type`, for which its unions give 'dot' and 'point', " +
+                "and no mapping of a union toward the wire says which /mappings/0",
+        )
+        assertThat(
+            rejections(
+                PLAIN_DOT.replace("\"type\": {", "\"kind\": {").replace("[\"type\"", "[\"kind\""),
+                "$types\n      kind: {custom: true}",
+            ),
+        ).isEmpty()
     }
 
     @Test
@@ -261,7 +375,11 @@ class UnionMappingTest : CompileFixture() {
                 types:
                   Dot: {kind: value, properties: {size: {type: string}}}
                 mappings:
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: both}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: both
+                    properties:
+                      size: {source: size}
                 """,
                 listOf("q.Dot(\"1\").toDot()"),
             )
@@ -300,14 +418,18 @@ class UnionMappingTest : CompileFixture() {
                 """
                 $TYPES
                 mappings:
-                  - {source: api#/components/schemas/Dot, target: Dot, direction: both}
+                  - source: api#/components/schemas/Dot
+                    target: Dot
+                    direction: both
+                    properties:
+                      size: {source: size}
                 """,
             ),
         ).containsExactly("$message /mappings/0")
     }
 
     @Test
-    fun `a discriminator whose name is no name in Kotlin has an enum between backticks`() {
+    fun `a discriminator with a name that only a schema can have maps, with its inline enum`() {
         // given
         val variant = { value: String ->
             $$"""{"type": "object", "required": ["$type"], "properties": {
@@ -340,7 +462,7 @@ class UnionMappingTest : CompileFixture() {
             )
 
         // then
-        assertThat(outcomes).containsExactly($$"Dot($type=DOT)", "Box")
+        assertThat(outcomes).containsExactly("Dot(dollarType=DOT)", "Box")
     }
 
     private fun mappings(vararg unions: String) =
@@ -348,8 +470,8 @@ class UnionMappingTest : CompileFixture() {
         $TYPES
         mappings:
           - ${unions.joinToString("\n          - ")}
-          - {source: api#/components/schemas/Dot, target: Dot, direction: both}
-          - {source: api#/components/schemas/Box, target: Box, direction: both}
+          - {source: api#/components/schemas/Dot, target: Dot, direction: both, properties: {size: {source: size}}}
+          - {source: api#/components/schemas/Box, target: Box, direction: both, properties: {size: {source: size}}}
         """
 
     private fun shape(
@@ -362,6 +484,11 @@ class UnionMappingTest : CompileFixture() {
         const val VARIANT =
             """{"type": "object", "required": ["kind", "size"], "properties": {
               "kind": {"type": "string"}, "size": {"type": "string"}}}"""
+
+        /** A `Dot` that is no variant in the document, and has the name of its class as `type`. */
+        const val PLAIN_DOT =
+            """"Dot": {"type": "object", "required": ["type", "size"], "properties": {
+              "type": {"type": "string"}, "size": {"type": "string"}}}"""
 
         const val TYPES = """types:
                   Dot: {kind: value, properties: {size: {type: string}}}

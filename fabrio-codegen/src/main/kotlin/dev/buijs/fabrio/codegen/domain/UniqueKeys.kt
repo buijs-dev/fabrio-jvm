@@ -169,7 +169,7 @@ internal class UniqueKeys(
         type: TypeIr,
     ): String {
         val fields =
-            type.properties.values.map { property ->
+            type.properties.values.filter { it.name !in held.discriminators(type) }.map { property ->
                 val field = Operand("${x.text}.${identifier(property.name)}", property.nullable, x.depth)
                 comparable(field, held.of(property))
             }

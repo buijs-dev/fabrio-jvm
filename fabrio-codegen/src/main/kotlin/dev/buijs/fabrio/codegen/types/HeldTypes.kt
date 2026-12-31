@@ -102,15 +102,19 @@ internal class HeldTypes(
     }
 
     /**
-     * Returns the properties of [type] that its class holds as a constant instead of a value.
+     * Returns the discriminators of the unions that [type] is a variant of, with the values that they give it.
      *
-     * These are the discriminators of the unions that the type is a variant of, also when the type declares them
-     * itself.
+     * A generated class does not have them, also when the type declares them itself: the class already tells which
+     * variant it is (K2.8).
      */
-    fun discriminators(type: TypeIr): Set<String> =
+    fun discriminators(type: TypeIr): Map<String, List<String>> =
         ir.types.values
             .filterIsInstance<TypeIr.Union>()
-            .filter { union -> union.variants.values.any { it.name == type.name } }
-            .map { it.discriminator }
-            .toSet()
+            .flatMap { union ->
+                union.variants
+                    .filterValues { it.name == type.name }
+                    .keys
+                    .map { union.discriminator to it }
+            }.groupBy({ it.first }, { it.second })
+            .mapValues { (_, values) -> values.distinct() }
 }

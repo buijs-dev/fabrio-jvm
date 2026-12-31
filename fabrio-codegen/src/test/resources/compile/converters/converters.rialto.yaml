@@ -34,16 +34,16 @@ mappings:
     target: Stamp
     direction: both
     properties:
-      skipped: {converter: {toTarget: q.Parse, toSource: q.Format}}
-      required: {converter: {toTarget: q.Parse, toSource: q.Format}}
-      passed: {converter: {toTarget: q.ParseOrNull, toSource: q.FormatOrNull, nulls: pass}}
-      all: {converter: {toTarget: q.ParseAll, toSource: q.FormatAll, scope: whole}}
-      unique: {converter: {toTarget: q.ParseSet, toSource: q.FormatSet, scope: whole}}
-      each: {converter: {toTarget: q.Parse, toSource: q.Format}}
+      skipped: {source: skipped, converter: {toTarget: q.Parse, toSource: q.Format}}
+      required: {source: required, converter: {toTarget: q.Parse, toSource: q.Format}}
+      passed: {source: passed, converter: {toTarget: q.ParseOrNull, toSource: q.FormatOrNull, nulls: pass}}
+      all: {source: all, converter: {toTarget: q.ParseAll, toSource: q.FormatAll, scope: whole}}
+      unique: {source: unique, converter: {toTarget: q.ParseSet, toSource: q.FormatSet, scope: whole}}
+      each: {source: each, converter: {toTarget: q.Parse, toSource: q.Format}}
   # A patch with plain properties: a converter that can give null, toward a required and a nullable field.
   - source: api#/components/schemas/PatchNote
     target: PatchNote
     direction: toTarget
     properties:
-      at: {converter: {toTarget: q.ParseLenient}}
-      seen: {converter: {toTarget: q.ParseLenient}}
+      at: {source: at, converter: {toTarget: q.ParseLenient}}
+      seen: {source: seen, converter: {toTarget: q.ParseLenient}}

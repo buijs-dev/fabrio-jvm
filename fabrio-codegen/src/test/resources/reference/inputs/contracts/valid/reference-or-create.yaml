@@ -40,9 +40,13 @@ mappings:
   direction: toTarget
   properties:
     playset: {source: {identity: playsetId, command: playset}}
+    score: {source: score}
 - source: api#/components/schemas/Score
   target: Score
   direction: toTarget
+  properties:
+    points: {source: points}
+    scorer: {source: scorer}
 operations:
   createMatch:
     rest: api#/paths/~1matches/post

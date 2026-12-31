@@ -21,4 +21,8 @@ mappings:
     direction: both
     properties:
       size: {custom: true}
-  - {source: api#/components/schemas/Holder, target: Holder, direction: both}
+  - source: api#/components/schemas/Holder
+    target: Holder
+    direction: both
+    properties:
+      shape: {source: shape}

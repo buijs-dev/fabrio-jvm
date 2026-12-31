@@ -12,9 +12,11 @@
  */
 package dev.buijs.fabrio.codegen.pipeline
 
+import dev.buijs.fabrio.codegen.api.ApiSettings
 import dev.buijs.fabrio.codegen.api.FabrioOptions
 import dev.buijs.fabrio.codegen.emit.isIdentifier
 import dev.buijs.fabrio.codegen.ir.ContractIr
+import dev.buijs.fabrio.codegen.ir.SourceIr
 import dev.buijs.rialto.core.diagnostics.api.Severity
 import dev.buijs.rialto.core.index.api.TypeIndex
 import dev.buijs.rialto.core.model.api.SourceKind
@@ -31,6 +33,9 @@ import dev.buijs.rialto.core.model.api.SourceKind
  * **Packages.** Every OpenAPI source needs an `apiPackage` and a `modelPackage`. Every package must be a valid name, so
  * `com..example` is rejected.
  *
+ * **Name mappings.** Every property that `nameMappings` renames must exist in a schema of its source, so that a typo is not
+ * ignored.
+ *
  * **Type index.** The file of a code-first build must exist and be a type index.
  */
 internal class OptionsCheck(
@@ -42,7 +47,8 @@ internal class OptionsCheck(
         ir: ContractIr,
         reporter: Reporter,
     ) {
-        val messages = unknownSources(ir) + missingPackages(ir) + invalidPackages() + unreadableIndex()
+        val messages =
+            unknownSources(ir) + missingPackages(ir) + invalidPackages() + unknownNames(ir) + unreadableIndex()
         messages.forEach { reporter.report(Severity.ERROR, ID, it, pointer = null) }
     }
 
@@ -71,6 +77,31 @@ internal class OptionsCheck(
             .packages()
             .filterValues { !isPackage(it) }
             .map { (option, name) -> "The option $option is no valid package name: '$name'" }
+
+    /** Checks the options for one source against that source, and those for every source against the other sources. */
+    private fun unknownNames(ir: ContractIr): List<String> {
+        val sources =
+            ir.sources.values
+                .filterIsInstance<SourceIr.Document>()
+                .filter { it.kind == SourceKind.OPENAPI }
+        val (own, shared) = sources.partition { options.apiOverrides[it.name]?.nameMappings != null }
+        return unknownNames("nameMappings", options.api, shared) +
+            own.flatMap { source ->
+                unknownNames("${source.name}.nameMappings", options.apiOverrides.getValue(source.name), listOf(source))
+            }
+    }
+
+    private fun unknownNames(
+        option: String,
+        settings: ApiSettings,
+        sources: List<SourceIr.Document>,
+    ): List<String> {
+        val objects = sources.flatMap { it.document.root.findValues("properties") }
+        val known = objects.flatMap { it.propertyNames() }.toSet()
+        return (settings.nameMappings.orEmpty().keys - known)
+            .sorted()
+            .map { "The option $option names '$it', which is no property of a schema" }
+    }
 
     private fun unreadableIndex(): List<String> {
         val index =

@@ -3,7 +3,4 @@
 
 package com.example.domain
 
-data object Invoice : com.example.domain.Payment {
-    override val method: kotlin.String
-        get() = "invoice"
-}
+data object Invoice : com.example.domain.Payment

@@ -19,7 +19,12 @@ types:
       name: {type: string}
       lines: {type: list<ClubLine>, relation: owned}
 mappings:
-  - {source: api#/components/schemas/PersonSuggestion, target: Person, direction: toSource}
+  - source: api#/components/schemas/PersonSuggestion
+    target: Person
+    direction: toSource
+    properties:
+      id: {source: id}
+      name: {source: name}
 shapes:
   CreateClub:
     source: Club

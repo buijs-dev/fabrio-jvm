@@ -83,6 +83,23 @@ class OptionsCheckTest : GenerationFixture() {
         }
 
     @Test
+    fun `a name mapping of a property that no schema has is rejected`() {
+        // given
+        val names = mapOf("id" to "key", "idd" to "key")
+
+        // expect
+        assertThat(errors(OPTIONS.copy(api = OPTIONS.api.copy(nameMappings = names)))).containsExactly(
+            "RIALTO-G014 The option nameMappings names 'idd', which is no property of a schema",
+        )
+        assertThat(
+            errors(OPTIONS.copy(apiOverrides = mapOf("api" to ApiSettings(nameMappings = names)))),
+        ).containsExactly(
+            "RIALTO-G014 The option api.nameMappings names 'idd', which is no property of a schema",
+        )
+        assertThat(errors(OPTIONS.copy(apiOverrides = mapOf("api" to ApiSettings(basePath = "/v1"))))).isEmpty()
+    }
+
+    @Test
     fun `the root package is a valid package`() {
         // expect
         assertThat(errors(OPTIONS.copy(domainPackage = ""))).isEmpty()

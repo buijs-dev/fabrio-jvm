@@ -38,5 +38,17 @@ mappings:
     target: Box
     direction: both
     properties:
-      in: {members: {"lo\"w": low, "hi$gh\n": high}, fallback: low}
-  - {source: api#/components/schemas/Pin, target: Pin, direction: both}
+      object: {source: object}
+      in: {source: in, members: {"lo\"w": low, "hi$gh\n": high}, fallback: low}
+      is: {source: is}
+      grid: {source: grid}
+      pin: {source: pin}
+      pins: {source: pins}
+      maybe: {source: maybe}
+      counts: {source: counts}
+      slots: {source: slots}
+  - source: api#/components/schemas/Pin
+    target: Pin
+    direction: both
+    properties:
+      at: {source: at}

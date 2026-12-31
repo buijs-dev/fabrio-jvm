@@ -96,9 +96,11 @@ internal class Mapping(
 ) : Mapper {
     private val model: WireModel = source.models.getValue(target.schema)
 
+    /** The fields that the class has, which leaves out a discriminator that a generated variant declares. */
+    private val fields: Map<String, FieldSpec> = target.fields.filterValues { it.constants.isEmpty() }
+
     /** The Kotlin names of the properties of the wire model and the domain class, mapped or not. */
-    val propertyNames: Set<String> =
-        target.fields.keys + target.constants + model.properties.map { it.name }
+    val propertyNames: Set<String> = fields.keys + model.properties.map { it.name }
 
     override val schema: String = target.schema
 
@@ -112,15 +114,9 @@ internal class Mapping(
 
     override val hasCustom: Boolean = target.customs.isNotEmpty()
 
-    /** The fields that the class takes a value for, which are all fields but its constants. */
-    private val fields: Map<String, FieldSpec> = target.fields.filterValues { !it.constant }
-
-    /** The wire properties that this mapping maps, without the ignored properties that are not custom. */
+    /** The wire properties that this mapping maps: those that it names, and the discriminators. */
     private val properties: List<WireProperty> =
-        model.properties.filter { property ->
-            // A mapping names a wire property as the schema has it, not by its Kotlin name.
-            property.specName !in target.ignore || field(property) in target.customs
-        }
+        model.properties.filter { it.specName in target.dtoConstants || field(it) != null }
 
     /** Whether the class takes no value at all, which makes it an object in Kotlin. */
     val isObject: Boolean = fields.isEmpty()
@@ -128,14 +124,13 @@ internal class Mapping(
     /**
      * The domain value of each wire property that the mapper sets.
      *
-     * The value is `null` for a custom mapping or a discriminator. An optional property that the domain does not have
-     * is absent, so the model keeps its default.
+     * The value is `null` for a custom mapping or a discriminator. A property that the mapping does not map is absent, so
+     * the model keeps its default.
      */
     val wireValues: Map<WireProperty, MappedValue?> =
-        properties.filter(::hasWireValue).associateWith { property ->
-            val field = field(property)
-            val computed = property.specName in target.dtoConstants || field in target.customs
-            if (computed) null else value(property, field, toDto = true)
+        properties.associateWith { property ->
+            val computed = property.specName in target.dtoConstants || field(property) in target.customs
+            link(property)?.takeUnless { computed }?.let { value(property, it, toDto = true) }
         }
 
     /** What each field of the class gets toward the domain, in the order of the wire properties. */
@@ -218,38 +213,37 @@ internal class Mapping(
         }
 
     /**
-     * Returns the domain field that [property] maps to.
+     * Returns the link of [property], or `null` when the mapping links it to no field.
      *
-     * That is the field that the mapping names, or else the contract property with the name in the schema. For example,
-     * that name is `order_note`, not the Kotlin name `orderNote` of the wire model.
+     * A mapping names a wire property as the schema has it, such as `order_note`, not by its Kotlin name `orderNote`.
      */
-    private fun field(property: WireProperty): String =
-        target.links.firstOrNull { it.wire == property.specName }?.field ?: property.specName
+    private fun link(property: WireProperty): Link? = target.links.firstOrNull { it.wire == property.specName }
 
     /**
-     * Returns the wire property that the domain [field] is read from, or `null` when there is none.
+     * Returns the name of the domain field that [property] maps to, or `null` when the mapping does not map it.
      *
-     * The property that the mapping names comes first, also when the schema has a property with the name of the field.
+     * A `custom` property that only the wire has maps under its own name.
      */
-    private fun source(field: String): WireProperty? {
-        val wire = target.links.firstOrNull { it.field == field }?.wire ?: field
-        return properties.firstOrNull { it.specName == wire }
+    private fun field(property: WireProperty): String? {
+        val authored = property.specName.takeIf { it in target.customs && it !in target.fields }
+        return link(property)?.field ?: authored
     }
 
-    /** Returns whether the mapper gives [property] a value toward the wire. */
-    private fun hasWireValue(property: WireProperty): Boolean {
-        val field = field(property)
-        return property.specName in target.dtoConstants || field in target.customs || field in target.fields
+    /** Returns the wire property that the domain [field] is read from, or `null` when there is none. */
+    private fun source(field: String): WireProperty? {
+        val wire = target.links.firstOrNull { it.field == field }?.wire
+        return properties.firstOrNull { it.specName == wire }
     }
 
     private fun argument(
         field: String,
         spec: FieldSpec,
     ): Argument {
+        val link = target.links.firstOrNull { it.field == field }
         val source = source(field)
         val custom = target.customs[field]
         return when {
-            source != null -> read(value(source, field, toDto = false))
+            link != null && source != null -> read(value(source, link, toDto = false))
             custom == CustomMapping.Authored -> Argument.Authored
             // A replacing update sets every field, also one that may be null.
             custom is CustomMapping.Replace -> Argument.Missing(NO_PROPERTY)
@@ -273,13 +267,9 @@ internal class Mapping(
 
     private fun value(
         property: WireProperty,
-        field: String,
+        link: Link,
         toDto: Boolean,
-    ): MappedValue {
-        val link = target.links.firstOrNull { it.wire == property.specName && it.field == field }
-        val spec = link?.spec ?: target.fields.getValue(field)
-        return MappedValue(schema, property, field, spec, toDto, name(toDto))
-    }
+    ): MappedValue = MappedValue(schema, property, link.field, link.spec, toDto, name(toDto))
 
     /** Returns the functions of the custom mapping of [property], which are none when it has no such mapping. */
     private fun functions(property: WireProperty): List<MappingFunction> {
@@ -300,6 +290,6 @@ internal class Mapping(
     }
 
     private companion object {
-        const val NO_PROPERTY = "the schema has no property for it (M2.1)"
+        const val NO_PROPERTY = "the mapping names no property of the schema for it (M2.1)"
     }
 }

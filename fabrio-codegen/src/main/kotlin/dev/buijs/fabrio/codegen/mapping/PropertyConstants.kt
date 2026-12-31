@@ -13,7 +13,6 @@
 package dev.buijs.fabrio.codegen.mapping
 
 import dev.buijs.fabrio.codegen.api.FabrioOptions
-import dev.buijs.fabrio.codegen.emit.constantName
 import dev.buijs.fabrio.codegen.emit.toPascalCase
 import dev.buijs.fabrio.codegen.ir.ContractIr
 import dev.buijs.fabrio.codegen.ir.SourceIr
@@ -85,6 +84,7 @@ internal class PropertyConstantsPass(
 
     private fun constants(source: SourceIr.Document): List<PropertyConstants> {
         val api = options.apiFor(source.name)
+        val naming = WireNaming(api)
         return source.document.root
             .path(COMPONENTS)
             .path(SCHEMAS)
@@ -98,16 +98,19 @@ internal class PropertyConstantsPass(
                         packageName = "${api.modelPackage}.properties",
                         schema = schema,
                         objectName = schema.toPascalCase() + api.modelNameSuffix + "Properties",
-                        constants = constants(properties),
-                        example = constantName(properties.first()),
+                        constants = constants(naming, properties),
+                        example = naming.propertyConstant(properties.first()),
                     )
                 }
             }
     }
 
-    private fun constants(properties: List<String>): List<PropertyConstants.Constant> =
+    private fun constants(
+        naming: WireNaming,
+        properties: List<String>,
+    ): List<PropertyConstants.Constant> =
         properties
-            .map { PropertyConstants.Constant(constantName(it), it) }
+            .map { PropertyConstants.Constant(naming.propertyConstant(it), it) }
             .sortedBy { it.name }
 
     private companion object {

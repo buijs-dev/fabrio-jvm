@@ -4,6 +4,4 @@
 package com.example.domain
 
 /** How a thing is paid. */
-sealed interface Payment {
-    val method: kotlin.String
-}
+sealed interface Payment

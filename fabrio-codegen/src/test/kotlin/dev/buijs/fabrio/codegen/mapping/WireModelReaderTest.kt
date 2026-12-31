@@ -12,6 +12,7 @@
  */
 package dev.buijs.fabrio.codegen.mapping
 
+import dev.buijs.fabrio.codegen.api.ApiOptions
 import dev.buijs.fabrio.codegen.types.KotlinType
 import dev.buijs.rialto.core.document.api.LocatedDocument
 import dev.buijs.rialto.core.model.api.SourceKind
@@ -22,7 +23,7 @@ import java.nio.file.Path
 
 /** Tests the wire models of an OpenAPI document, with the properties and types of each schema. */
 class WireModelReaderTest {
-    private val naming = WireNaming("m", "")
+    private val naming = WireNaming(ApiOptions(apiPackage = "a", modelPackage = "m"))
 
     @Test
     fun `a nullable reference is one schema with null, in anyOf or oneOf, and null is a type of its own`() {

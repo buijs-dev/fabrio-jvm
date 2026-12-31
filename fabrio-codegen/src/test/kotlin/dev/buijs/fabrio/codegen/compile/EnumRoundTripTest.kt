@@ -36,7 +36,8 @@ class EnumRoundTripTest : CompileFixture() {
                   - source: api#/components/schemas/Doc
                     target: Doc
                     direction: both
-                    properties: {status: {members: {draft: draft, in-review: in-review, 2nd: second}}}
+                    properties:
+                      status: {source: status, members: {draft: draft, in-review: in-review, 2nd: second}}
                 """,
                 listOf(
                     "api.model.Doc.StatusEnum.entries.map { api.model.Doc(status = it).toDoc() }",
@@ -68,8 +69,8 @@ class EnumRoundTripTest : CompileFixture() {
                     target: Doc
                     direction: toTarget
                     properties:
-                      closed: {members: {draft: draft, done: done}, fallback: draft}
-                      open: {members: {draft: draft, done: done}, fallback: draft}
+                      closed: {source: closed, members: {draft: draft, done: done}, fallback: draft}
+                      open: {source: open, members: {draft: draft, done: done}, fallback: draft}
                 """,
                 listOf(
                     "api.model.Doc(api.model.Doc.ClosedEnum.LEGACY, \"other\").toDoc()",
@@ -99,9 +100,9 @@ class EnumRoundTripTest : CompileFixture() {
                     target: Doc
                     direction: toTarget
                     properties:
-                      code: {members: {a-1: one, b: two}}
-                      wrapped: {members: {a-1: a-1, b: b}}
-                      codes: {members: {a-1: a-1, b: b}}
+                      code: {source: code, members: {a-1: one, b: two}}
+                      wrapped: {source: wrapped, members: {a-1: a-1, b: b}}
+                      codes: {source: codes, members: {a-1: a-1, b: b}}
                 """,
                 listOf(
                     "api.model.Doc(api.model.Doc.CodeEnum.A_1, api.model.Doc.WrappedEnum.A_1, listOf(api.model.Doc.CodesEnum.A_1)).toDoc()",
@@ -131,9 +132,9 @@ class EnumRoundTripTest : CompileFixture() {
                     target: api#/components/schemas/Doc
                     direction: toTarget
                     properties:
-                      code: {members: {one: a-1}, fallback: b}
-                      tag: {members: {one: a-1}, fallback: b}
-                      level: {members: {low: low}, fallback: other}
+                      code: {source: code, members: {one: a-1}, fallback: b}
+                      tag: {source: tag, members: {one: a-1}, fallback: b}
+                      level: {source: level, members: {low: low}, fallback: other}
                 """,
                 listOf(
                     "q.Doc(\"one\", q.Tag.of(\"one\"), q.Level.Low).toDoc().run { listOf(code, tag, level) }",
@@ -157,7 +158,12 @@ class EnumRoundTripTest : CompileFixture() {
                 types:
                   Doc: {kind: value, properties: {n: {type: int64}, size: {type: int32}}}
                 mappings:
-                  - {source: api#/components/schemas/Doc, target: Doc, direction: both}
+                  - source: api#/components/schemas/Doc
+                    target: Doc
+                    direction: both
+                    properties:
+                      n: {source: n}
+                      size: {source: size}
                 """,
                 listOf("api.model.Doc(1L, 2).toDoc()", "q.Doc(1L, 2).toDoc()"),
             )
@@ -180,7 +186,8 @@ class EnumRoundTripTest : CompileFixture() {
                   - source: api#/components/schemas/Doc
                     target: Doc
                     direction: both
-                    properties: {tag: {members: {F: fresh, X: sold}, unknown: keep}}
+                    properties:
+                      tag: {source: tag, members: {F: fresh, X: sold}, unknown: keep}
                 """,
                 listOf(
                     "listOf(\"F\", \"fresh\", \"new\").map { api.model.Doc(it).toDoc().tag }",
@@ -216,9 +223,9 @@ class EnumRoundTripTest : CompileFixture() {
                     target: api#/components/schemas/Item
                     direction: toTarget
                     properties:
-                      state: {members: {pending: WAIT, queued: WAIT, done: OK}}
-                      other: {members: {pending: WAIT, queued: WAIT}, fallback: OK}
-                      states: {members: {pending: WAIT, queued: WAIT, done: OK}}
+                      state: {source: state, members: {pending: WAIT, queued: WAIT, done: OK}}
+                      other: {source: other, members: {pending: WAIT, queued: WAIT}, fallback: OK}
+                      states: {source: states, members: {pending: WAIT, queued: WAIT, done: OK}}
                 """,
                 listOf(
                     "q.State.entries.map { q.Item(it, it, listOf(it)).toItem() }" +
@@ -256,10 +263,10 @@ class EnumRoundTripTest : CompileFixture() {
                     target: Item
                     direction: both
                     properties:
-                      one: {members: {WAIT: queued, OK: ready}}
-                      each: {members: {WAIT: queued, OK: ready}}
-                      all: {members: {WAIT: queued, OK: ready}}
-                      named: {members: {WAIT: queued, OK: ready}}
+                      one: {source: one, members: {WAIT: queued, OK: ready}}
+                      each: {source: each, members: {WAIT: queued, OK: ready}}
+                      all: {source: all, members: {WAIT: queued, OK: ready}}
+                      named: {source: named, members: {WAIT: queued, OK: ready}}
                 """,
                 listOf(
                     "api.model.Item(api.model.Item.OneEnum.WAIT, listOf(api.model.Item.EachEnum.OK), " +
@@ -295,8 +302,8 @@ class EnumRoundTripTest : CompileFixture() {
                     target: Item
                     direction: both
                     properties:
-                      state: {members: {WAIT: pending, OK: done}, fallback: pending}
-                      states: {members: {WAIT: pending, OK: done}, fallback: done}
+                      state: {source: state, members: {WAIT: pending, OK: done}, fallback: pending}
+                      states: {source: states, members: {WAIT: pending, OK: done}, fallback: done}
                 """,
                 listOf(
                     "api.model.Item(\"WAIT\", listOf(\"WAIT\", \"OK\")).toItem()",
@@ -335,15 +342,18 @@ class EnumRoundTripTest : CompileFixture() {
                   - source: api#/components/schemas/Item
                     target: Item
                     direction: both
-                    properties: {tag: {members: {F: fresh, X: sold}, unknown: keep}}
+                    properties:
+                      tag: {source: tag, members: {F: fresh, X: sold}, unknown: keep}
                   - source: api#/components/schemas/Fixed
                     target: Fixed
                     direction: toTarget
-                    properties: {tag: {fallback: sold}}
+                    properties:
+                      tag: {source: tag, fallback: sold}
                   - source: Sent
                     target: api#/components/schemas/Sent
                     direction: toTarget
-                    properties: {tag: {fallback: other}}
+                    properties:
+                      tag: {source: tag, fallback: other}
                 """,
                 listOf(
                     "listOf(\"F\", \"fresh\", \"new\").map { api.model.Item(it).toItem().tag }",
@@ -375,7 +385,13 @@ class EnumRoundTripTest : CompileFixture() {
                   Tag: {kind: enum, members: [fresh], extensible: true}
                   Item: {kind: value, properties: {state: {type: Status}, tag: {type: Tag}, code: {type: json}}}
                 mappings:
-                  - {source: api#/components/schemas/Item, target: Item, direction: both}
+                  - source: api#/components/schemas/Item
+                    target: Item
+                    direction: both
+                    properties:
+                      state: {source: state}
+                      tag: {source: tag}
+                      code: {source: code}
                 """,
                 listOf(
                     "api.model.Item(\"in-review\", \"new\", api.model.Item.CodeEnum.A_1).toItem()",
@@ -415,10 +431,10 @@ class EnumRoundTripTest : CompileFixture() {
                     target: Item
                     direction: both
                     properties:
-                      some: {members: {WAIT: pending}, unknown: keep}
-                      none: {unknown: keep}
-                      each: {members: {WAIT: pending}, unknown: keep}
-                      any: {members: {WAIT: pending}, unknown: keep}
+                      some: {source: some, members: {WAIT: pending}, unknown: keep}
+                      none: {source: none, unknown: keep}
+                      each: {source: each, members: {WAIT: pending}, unknown: keep}
+                      any: {source: any, members: {WAIT: pending}, unknown: keep}
                 """,
                 listOf("q.Status.Pending", "q.Status.InReview", "q.Status.other(\"in-review\")", "q.Status.of(\"new\")")
                     .map { "q.Item($it, $it, listOf($it), $it).toItem()" } +
@@ -472,7 +488,7 @@ class EnumRoundTripTest : CompileFixture() {
           - source: $source
             target: $target
             direction: $direction
-            properties: {tag: {members: {$members}, unknown: keep}}
+            properties: {tag: {source: tag, members: {$members}, unknown: keep}}
         """
 
     private companion object {

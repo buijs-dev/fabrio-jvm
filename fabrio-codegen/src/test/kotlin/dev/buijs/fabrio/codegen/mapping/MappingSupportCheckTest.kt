@@ -48,7 +48,9 @@ class MappingSupportCheckTest {
                     target: Holder
                     direction: toTarget
                     properties:
+                      label: {source: label}
                       inner.name: {source: label}
+                    ignore: [inner]
                 """,
             )
 
@@ -72,6 +74,7 @@ class MappingSupportCheckTest {
                     target: $INNER
                     direction: toTarget
                     properties: {name: {source: label}}
+                    ignore: [inner]
                 """,
             )
 
@@ -93,8 +96,8 @@ class MappingSupportCheckTest {
                 shapes:
                   PhotoName: {source: Photo, properties: {name: {role: caller}}}
                 mappings:
-                  - {source: $PHOTO, target: Photo, direction: toTarget}
-                  - {source: $PHOTO, target: PhotoName, direction: toTarget, ignore: [image]}
+                  - {source: $PHOTO, target: Photo, direction: toTarget, properties: {name: {source: name}, image: {source: image}}}
+                  - {source: $PHOTO, target: PhotoName, direction: toTarget, properties: {name: {source: name}}, ignore: [image]}
                 """,
             )
 
@@ -116,7 +119,7 @@ class MappingSupportCheckTest {
                 types:
                   Label: {kind: value, wraps: string}
                 mappings:
-                  - {source: $INNER, target: Label, direction: toTarget}
+                  - {source: $INNER, target: Label, direction: toTarget, ignore: [name]}
                 """,
             )
 
@@ -150,7 +153,7 @@ class MappingSupportCheckTest {
                       label: {role: caller}
                       inner: {role: caller, as: [identity, command], shape: CreateInner}
                 mappings:
-                  - {source: $INNER, target: CreateInner, direction: toTarget}
+                  - {source: $INNER, target: CreateInner, direction: toTarget, properties: {name: {source: name}}}
                 """,
             )
 
@@ -178,7 +181,7 @@ class MappingSupportCheckTest {
                       name: {type: string}
                       image: {type: binary, maxSize: 1000, nullable: true}
                 mappings:
-                  - {source: label#/${'$'}defs/Label, target: Photo, direction: toTarget, ignore: [image]}
+                  - {source: label#/${'$'}defs/Label, target: Photo, direction: toTarget, properties: {name: {source: name}}, ignore: [image]}
                 """,
             )
 
@@ -200,11 +203,14 @@ class MappingSupportCheckTest {
                     target: $INNER
                     direction: toTarget
                     properties: {name: {source: label}}
+                    ignore: [inner]
                   - source: $BOX
                     target: Holder
                     direction: toTarget
                     properties:
+                      label: {source: label}
                       inner.name: {source: label}
+                    ignore: [inner]
                 """,
                 domainPackage = null,
             )

@@ -21,7 +21,12 @@ errors:
     field: {location: /location, code: /code, detail: /detail}
     locationFormat: path
 mappings:
-  - {source: api#/components/schemas/Label, target: Label, direction: both}
+  - source: api#/components/schemas/Label
+    target: Label
+    direction: both
+    properties:
+      note: {source: note}
+      carrier: {source: carrier}
 operations:
   createDraft:
     rest: api#/paths/~1drafts/post

@@ -40,7 +40,13 @@ class JsonMappingTest : CompileFixture() {
                       set: {type: "set<string?>"}
                       map: {type: "map<int32, boolean?>"}
                 mappings:
-                  - {source: api#/components/schemas/Doc, target: Doc, direction: both}
+                  - source: api#/components/schemas/Doc
+                    target: Doc
+                    direction: both
+                    properties:
+                      list: {source: list}
+                      set: {source: set}
+                      map: {source: map}
                 """,
                 listOf(
                     doc("listOf(\"a\")", "listOf(\"b\", null)", "mapOf(\"1\" to true, \"2\" to null)"),
@@ -96,11 +102,11 @@ class JsonMappingTest : CompileFixture() {
                     target: Item
                     direction: both
                     properties:
-                      tags: {converter: {toTarget: q.Parse, toSource: q.Format, scope: element}}
-                      named: {converter: {toTarget: q.Parse, toSource: q.Format}}
-                      list: {converter: {toTarget: q.Read, toSource: q.Write}}
-                      set: {converter: {toTarget: q.Read, toSource: q.Write}}
-                      map: {converter: {toTarget: q.Read, toSource: q.Write}}
+                      tags: {source: tags, converter: {toTarget: q.Parse, toSource: q.Format, scope: element}}
+                      named: {source: named, converter: {toTarget: q.Parse, toSource: q.Format}}
+                      list: {source: list, converter: {toTarget: q.Read, toSource: q.Write}}
+                      set: {source: set, converter: {toTarget: q.Read, toSource: q.Write}}
+                      map: {source: map, converter: {toTarget: q.Read, toSource: q.Write}}
                 """,
                 listOf(
                     "api.model.Item(listOf(\"23\"), mapOf(\"a\" to \"4\"), listOf(\"n5\"), listOf(\"n6\"), " +
@@ -140,7 +146,8 @@ class JsonMappingTest : CompileFixture() {
                   - source: api#/components/schemas/Item
                     target: Item
                     direction: both
-                    properties: {tags: {converter: {toTarget: q.Split, toSource: q.Join}}}
+                    properties:
+                      tags: {source: tags, converter: {toTarget: q.Split, toSource: q.Join}}
                 """,
                 listOf("api.model.Item(\"a,b\").toItem()", "q.Item(listOf(\"a\", \"b\")).toItem()"),
                 authored =
@@ -173,7 +180,13 @@ class JsonMappingTest : CompileFixture() {
                       codes: {type: "list<Code>"}
                       named: {type: "map<Status, string>"}
                 mappings:
-                  - {source: api#/components/schemas/Item, target: Item, direction: both}
+                  - source: api#/components/schemas/Item
+                    target: Item
+                    direction: both
+                    properties:
+                      code: {source: code}
+                      codes: {source: codes}
+                      named: {source: named}
                 """,
                 listOf(
                     "q.Item(q.Code(\"a\"), listOf(q.Code(\"b\")), mapOf(q.Status.InReview to \"c\")).toItem()",
@@ -332,7 +345,16 @@ class JsonMappingTest : CompileFixture() {
                       one: {type: json}
                       states: {type: "list<json>"}
                 mappings:
-                  - {source: api#/components/schemas/Item, target: Item, direction: both}
+                  - source: api#/components/schemas/Item
+                    target: Item
+                    direction: both
+                    properties:
+                      maps: {source: maps}
+                      lists: {source: lists}
+                      set: {source: set}
+                      named: {source: named}
+                      one: {source: one}
+                      states: {source: states}
                 """,
                 listOf(
                     "q.Item(listOf(mapOf(\"a\" to \"b\")), listOf(listOf(\"c\")), setOf(listOf(\"d\")), " +
@@ -386,7 +408,13 @@ class JsonMappingTest : CompileFixture() {
                       one: {type: Data}
                       each: {type: "list<Data>"}
                 mappings:
-                  - {source: api#/components/schemas/Item, target: Item, direction: both}
+                  - source: api#/components/schemas/Item
+                    target: Item
+                    direction: both
+                    properties:
+                      plain: {source: plain}
+                      one: {source: one}
+                      each: {source: each}
                 """,
                 listOf(
                     "api.model.Child(\"1\").let { api.model.Item(it, it, listOf(it)) }.toItem()",
@@ -416,7 +444,7 @@ class JsonMappingTest : CompileFixture() {
           - source: api#/components/schemas/Item
             target: Item
             direction: both
-            properties: {tags: {converter: {toTarget: q.Parse, toSource: q.Format$scope}}}
+            properties: {tags: {source: tags, converter: {toTarget: q.Parse, toSource: q.Format$scope}}}
         """
 
     /** Returns the rejection of a converter that is called per element, for what the [wire] and the [domain] have. */

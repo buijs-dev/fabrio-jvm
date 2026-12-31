@@ -30,6 +30,10 @@ public data class ApiSettings(
     public val modelNameSuffix: String? = null,
     /** The path under which the routes of a source are served, such as `/v1`. It is empty for the root. */
     public val basePath: String? = null,
+    /** How a property of a schema gets its name in Kotlin. */
+    public val propertyNaming: PropertyNaming? = null,
+    /** The Kotlin names of the properties that [propertyNaming] does not decide, by their names in the schemas. */
+    public val nameMappings: Map<String, String>? = null,
 ) {
     /** Returns these settings, with the value of [defaults] for each option that is not set here. */
     internal fun withDefaults(defaults: ApiSettings): ApiSettings =
@@ -39,13 +43,15 @@ public data class ApiSettings(
             apiNameSuffix = apiNameSuffix ?: defaults.apiNameSuffix,
             modelNameSuffix = modelNameSuffix ?: defaults.modelNameSuffix,
             basePath = basePath ?: defaults.basePath,
+            propertyNaming = propertyNaming ?: defaults.propertyNaming,
+            nameMappings = nameMappings ?: defaults.nameMappings,
         )
 }
 
 /**
  * The complete options of one API source, which [FabrioOptions.apiFor] makes from the [ApiSettings] of the build.
  *
- * A suffix or path that the build does not set is empty.
+ * A suffix or path that the build does not set is empty. Without a `propertyNaming`, a property is in camel case.
  */
 internal data class ApiOptions(
     val apiPackage: String,
@@ -53,6 +59,8 @@ internal data class ApiOptions(
     val apiNameSuffix: String = "",
     val modelNameSuffix: String = "",
     val basePath: String = "",
+    val propertyNaming: PropertyNaming = PropertyNaming.CAMEL_CASE,
+    val nameMappings: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -136,6 +144,8 @@ public data class FabrioOptions(
                 apiNameSuffix = settings.apiNameSuffix.orEmpty(),
                 modelNameSuffix = settings.modelNameSuffix.orEmpty(),
                 basePath = settings.basePath.orEmpty(),
+                propertyNaming = settings.propertyNaming ?: PropertyNaming.CAMEL_CASE,
+                nameMappings = settings.nameMappings.orEmpty(),
             )
         }
     }
@@ -173,13 +183,24 @@ public data class FabrioOptions(
         private const val API_NAME_SUFFIX = "apiNameSuffix"
         private const val MODEL_NAME_SUFFIX = "modelNameSuffix"
         private const val BASE_PATH = "basePath"
+        private const val PROPERTY_NAMING = "propertyNaming"
+        private const val NAME_MAPPINGS = "nameMappings"
         private const val CONTRACT_PACKAGE = "contractPackage"
         private const val COLUMNS_PACKAGE = "columnsPackage"
         private const val DOMAIN_PACKAGE = "domainPackage"
         private const val TYPE_INDEX = "typeIndex"
         private const val SOURCES = "sources"
 
-        private val API_KEYS = setOf(API_PACKAGE, MODEL_PACKAGE, API_NAME_SUFFIX, MODEL_NAME_SUFFIX, BASE_PATH)
+        private val API_KEYS =
+            setOf(
+                API_PACKAGE,
+                MODEL_PACKAGE,
+                API_NAME_SUFFIX,
+                MODEL_NAME_SUFFIX,
+                BASE_PATH,
+                PROPERTY_NAMING,
+                NAME_MAPPINGS,
+            )
         private val KEYS = API_KEYS + setOf(CONTRACT_PACKAGE, COLUMNS_PACKAGE, DOMAIN_PACKAGE, TYPE_INDEX, SOURCES)
 
         /**
@@ -191,11 +212,14 @@ public data class FabrioOptions(
          * **Packages.** One of `apiPackage` and `modelPackage` without the other is only a fallback for sources with
          * options of their own. It fails when no source has such options, so that it is not silently dropped.
          *
+         * **Names.** `nameMappings` is a list separated by `,`, such as `$type=kind,first-name=givenName`. The values of
+         * `propertyNaming` are those of [PropertyNaming.option].
+         *
          * **Paths.** `sources` is a list separated by `,`. These paths and `typeIndex` are relative to [base].
          * `typeIndex` needs a `domainPackage` for the domain code that Fabrio generates next to the authored classes.
          *
          * @throws IllegalArgumentException if a key is unknown, so that a typo is not ignored, or if an option misses
-         * another that it needs
+         * another that it needs, or if its value cannot be read
          */
         public fun of(
             options: Map<String, String>,
@@ -240,6 +264,34 @@ public data class FabrioOptions(
                 apiNameSuffix = options["$prefix$API_NAME_SUFFIX"],
                 modelNameSuffix = options["$prefix$MODEL_NAME_SUFFIX"],
                 basePath = options["$prefix$BASE_PATH"],
+                propertyNaming =
+                    options["$prefix$PROPERTY_NAMING"]?.let {
+                        propertyNaming("$prefix$PROPERTY_NAMING", it)
+                    },
+                nameMappings = options["$prefix$NAME_MAPPINGS"]?.let { nameMappings("$prefix$NAME_MAPPINGS", it) },
             )
+
+        private fun propertyNaming(
+            option: String,
+            value: String,
+        ): PropertyNaming =
+            requireNotNull(PropertyNaming.entries.find { it.option == value }) {
+                val known = PropertyNaming.entries.joinToString { it.option }
+                "The option $option has the unknown value '$value'; choose one of: $known"
+            }
+
+        /** Reads the pairs `<name in the schema>=<name in Kotlin>` of [value]. The last `=` of a pair separates the names. */
+        private fun nameMappings(
+            option: String,
+            value: String,
+        ): Map<String, String> =
+            value.split(',').map(String::trim).filter(String::isNotEmpty).associate { pair ->
+                val names = pair.substringBeforeLast('=', "") to pair.substringAfterLast('=')
+                require(names.first.isNotEmpty() && names.second.isNotEmpty()) {
+                    "The option $option has '$pair', which is not of the form <name in the schema>=<name in Kotlin>"
+                }
+
+                names
+            }
     }
 }

@@ -204,6 +204,30 @@ class UniqueItemsTest : CompileFixture() {
         )
     }
 
+    @Test
+    fun `a variant that declares its discriminator compares without it`() {
+        // when
+        val outcomes =
+            outcomes(
+                "",
+                """
+                types:
+                  Price: {kind: value, properties: {kind: {type: string}, amount: {type: decimal}}}
+                  Free: {kind: value, properties: {}}
+                  Cost: {kind: union, discriminator: kind, variants: {price: Price, free: Free}}
+                  Bag: {kind: value, properties: {prices: {type: "list<Price>", uniqueItems: true}}}
+                """,
+                listOf(
+                    "q.Bag(listOf(q.price(\"1\"), q.price(\"1.0\")))",
+                    "q.Bag(listOf(q.price(\"1\"), q.price(\"2\"))).prices.size",
+                ),
+                authored = "fun price(amount: String) = Price(java.math.BigDecimal(amount))",
+            )
+
+        // then
+        assertThat(outcomes).containsExactly("ValidationException: Invalid value: prices: uniqueItems", "2")
+    }
+
     private fun bag(
         first: String,
         second: String,

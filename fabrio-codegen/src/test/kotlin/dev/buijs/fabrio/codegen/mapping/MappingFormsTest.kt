@@ -69,7 +69,11 @@ class MappingFormsTest {
                 types:
                   Thing: {kind: entity, identity: [id], properties: {id: {type: string}}}
                 mappings:
-                  - {source: api#/components/schemas/Thing, target: Thing, direction: toTarget}
+                  - source: api#/components/schemas/Thing
+                    target: Thing
+                    direction: toTarget
+                    properties:
+                      id: {source: id}
                 """,
             )
 
@@ -103,7 +107,11 @@ class MappingFormsTest {
                   Note: {kind: value, properties: {title: {type: string}}}
                   Holder: {kind: value, properties: {note: {type: Note}}}
                 mappings:
-                  - {source: api#/components/schemas/Holder, target: Holder, direction: both}
+                  - source: api#/components/schemas/Holder
+                    target: Holder
+                    direction: both
+                    properties:
+                      note: {source: note}
                   - source: api#/components/schemas/Note
                     target: Note
                     direction: both
@@ -136,6 +144,7 @@ class MappingFormsTest {
                     direction: both
                     properties:
                       title: {custom: true}
+                      next: {source: next}
                 """,
             )
 
@@ -157,7 +166,12 @@ class MappingFormsTest {
                 types:
                   Node: {kind: value, properties: {title: {type: string}, next: {type: Node, nullable: true}}}
                 mappings:
-                  - {source: api#/components/schemas/Node, target: Node, direction: both}
+                  - source: api#/components/schemas/Node
+                    target: Node
+                    direction: both
+                    properties:
+                      title: {source: title}
+                      next: {source: next}
                 """,
             )
 
@@ -182,6 +196,7 @@ class MappingFormsTest {
                     target: api#/components/schemas/Note
                     direction: both
                     properties:
+                      title: {source: title}
                       summary: {custom: true}
                 """,
             )
@@ -210,6 +225,7 @@ class MappingFormsTest {
                     direction: both
                     properties:
                       order_note: {custom: true}
+                      order_id: {source: order_id}
                 """,
             )
 
@@ -241,7 +257,11 @@ class MappingFormsTest {
                     properties:
                       zone: {role: caller, as: identity}
                 mappings:
-                  - {source: api#/components/schemas/PutSheet, target: PutSheet, direction: toTarget}
+                  - source: api#/components/schemas/PutSheet
+                    target: PutSheet
+                    direction: toTarget
+                    properties:
+                      zone: {source: zone}
                 """,
             )
 
@@ -265,7 +285,7 @@ class MappingFormsTest {
                     target: Note
                     direction: both
                     properties:
-                      count: {converter: {toTarget: widen, toSource: narrow}}
+                      count: {source: count, converter: {toTarget: widen, toSource: narrow}}
                 """,
             )
 
@@ -297,7 +317,9 @@ class MappingFormsTest {
                     target: Thing
                     direction: both
                     properties:
-                      level: {members: {L: low, H: high}}
+                      id: {source: id}
+                      low: {source: low}
+                      level: {source: level, members: {L: low, H: high}}
                       label: {custom: true}
                 """,
             )
@@ -325,8 +347,8 @@ class MappingFormsTest {
             direction: $direction
             properties:
               title: {source: name}
-              level: {members: {low: lo, high: hi}}
-              count: {converter: {toTarget: narrow, toSource: widen}}
+              level: {source: level, members: {low: lo, high: hi}}
+              count: {source: count, converter: {toTarget: narrow, toSource: widen}}
         """
 
     /**

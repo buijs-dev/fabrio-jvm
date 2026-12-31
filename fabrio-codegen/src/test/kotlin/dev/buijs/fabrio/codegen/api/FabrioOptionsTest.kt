@@ -84,6 +84,16 @@ class FabrioOptionsTest {
             Triple("apiNameSuffix", ApiSettings(apiNameSuffix = "V1"), merged.copy(apiNameSuffix = "V1")),
             Triple("modelNameSuffix", ApiSettings(modelNameSuffix = "V1"), merged.copy(modelNameSuffix = "V1")),
             Triple("basePath", ApiSettings(basePath = "/v1"), merged.copy(basePath = "/v1")),
+            Triple(
+                "propertyNaming",
+                ApiSettings(propertyNaming = PropertyNaming.ORIGINAL),
+                merged.copy(propertyNaming = PropertyNaming.ORIGINAL),
+            ),
+            Triple(
+                "nameMappings",
+                ApiSettings(nameMappings = mapOf("a" to "b")),
+                merged.copy(nameMappings = mapOf("a" to "b")),
+            ),
             Triple("an empty suffix", ApiSettings(modelNameSuffix = ""), merged.copy(modelNameSuffix = "")),
         ).map { (name, override, expected) ->
             dynamicTest(name) {
@@ -153,6 +163,28 @@ class FabrioOptionsTest {
         }
 
     @Test
+    fun `the names of properties are read for every source and for one`() {
+        // given
+        val options =
+            mapOf(
+                "propertyNaming" to "snake_case",
+                "nameMappings" to "\$type=kind, a=b=c",
+                "v1.apiPackage" to "a",
+                "v1.modelPackage" to "m",
+                "v1.nameMappings" to "",
+            )
+
+        // when
+        val read = FabrioOptions.of(options, base)
+
+        // then
+        assertThat(read.api.propertyNaming).isEqualTo(PropertyNaming.SNAKE_CASE)
+        assertThat(read.api.nameMappings).isEqualTo(mapOf("\$type" to "kind", "a=b" to "c"))
+        assertThat(read.apiFor("v1").propertyNaming).isEqualTo(PropertyNaming.SNAKE_CASE)
+        assertThat(read.apiFor("v1").nameMappings).isEmpty()
+    }
+
+    @Test
     fun `a name suffix or base path for every source needs no packages for every source`() {
         // given
         val options = mapOf("apiNameSuffix" to "Api", "v1.apiPackage" to "com.example.v1", "v1.modelPackage" to "m")
@@ -172,6 +204,36 @@ class FabrioOptionsTest {
                 "unknown options",
                 mapOf("apiPackge" to "a", "v1.contractPackage" to "b", ".apiPackage" to "c"),
                 "Unknown generator options: .apiPackage, apiPackge, v1.contractPackage",
+            ),
+            Triple(
+                "a naming strategy that does not exist",
+                mapOf("v1.propertyNaming" to "camel"),
+                "The option v1.propertyNaming has the unknown value 'camel'; choose one of: camelCase, snake_case, original",
+            ),
+            Triple(
+                "a name mapping without a name in the schema",
+                mapOf("nameMappings" to "a=b,=c"),
+                "The option nameMappings has '=c', which is not of the form <name in the schema>=<name in Kotlin>",
+            ),
+            Triple(
+                "a name mapping without a name in Kotlin",
+                mapOf("nameMappings" to "a="),
+                "The option nameMappings has 'a=', which is not of the form <name in the schema>=<name in Kotlin>",
+            ),
+            Triple(
+                "a naming strategy that does not exist",
+                mapOf("v1.propertyNaming" to "camel"),
+                "The option v1.propertyNaming has the unknown value 'camel'; choose one of: camelCase, snake_case, original",
+            ),
+            Triple(
+                "a name mapping without a name in the schema",
+                mapOf("nameMappings" to "a=b,=c"),
+                "The option nameMappings has '=c', which is not of the form <name in the schema>=<name in Kotlin>",
+            ),
+            Triple(
+                "a name mapping without a name in Kotlin",
+                mapOf("nameMappings" to "a="),
+                "The option nameMappings has 'a=', which is not of the form <name in the schema>=<name in Kotlin>",
             ),
             Triple(
                 "half of the packages",

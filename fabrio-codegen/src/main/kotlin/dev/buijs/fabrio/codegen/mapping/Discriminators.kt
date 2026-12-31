@@ -49,11 +49,7 @@ internal class Discriminators(
      *
      * A discriminator that only the document declares does not replace such a value.
      */
-    private fun given(target: TargetMapping): Set<String> {
-        val linked = target.links.map { it.field }.toSet()
-        val own = target.fields.filterValues { !it.constant }.keys
-        return own - linked + target.links.map { it.wire } + target.customs.keys
-    }
+    private fun given(target: TargetMapping): Set<String> = target.links.map { it.wire }.toSet() + target.customs.keys
 
     /**
      * Returns the values that the mappings of the unions give.

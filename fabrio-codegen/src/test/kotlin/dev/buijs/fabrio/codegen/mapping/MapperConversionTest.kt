@@ -34,7 +34,8 @@ class MapperConversionTest : MapperFixture() {
                   "plain": {"type": "integer"}}}""",
                 "  Clock: {kind: value, properties: {at: {type: instant}, count: {type: int64}, " +
                     "small: {type: int32}, plain: {type: int32}}}",
-                "- {source: api#/components/schemas/Clock, target: Clock, direction: both}",
+                "- {source: api#/components/schemas/Clock, target: Clock, direction: both, " +
+                    "properties: {at: {source: at}, count: {source: count}, small: {source: small}, plain: {source: plain}}}",
             )
 
         // then
@@ -63,7 +64,8 @@ class MapperConversionTest : MapperFixture() {
                   "loose": {}}}""",
                 "  Note: {kind: value, properties: {link: {type: string}, id: {type: uuid}, body: {type: json}, " +
                     "loose: {type: string}}}",
-                "- {source: api#/components/schemas/Note, target: Note, direction: both}",
+                "- {source: api#/components/schemas/Note, target: Note, direction: both, " +
+                    "properties: {link: {source: link}, id: {source: id}, body: {source: body}, loose: {source: loose}}}",
             )
 
         // then
@@ -79,6 +81,27 @@ class MapperConversionTest : MapperFixture() {
     }
 
     @Test
+    fun `an equal name maps nothing, also when one of the two properties maps to another`() {
+        // when
+        val files =
+            mappers(
+                """"Note": {"type": "object", "required": ["text"], "properties": {
+                  "text": {"type": "string"}, "old": {"type": "string"}, "extra": {"type": "string"}}}""",
+                "  Note: {kind: value, properties: {text: {type: string, nullable: true}, old: {type: string}, " +
+                    "extra: {type: string, nullable: true}}}",
+                "- source: api#/components/schemas/Note\n  target: Note\n  direction: toTarget\n" +
+                    "  properties:\n    old: {source: text}\n  ignore: [text, old, extra]",
+            )
+
+        // then
+        assertThat(files.getValue("NoteMappers.kt")).contains(
+            "text = null,",
+            "old = $REQUIRE_MAPPED(this.text, \"Note.text (mapping Note -> Note, toTarget)\"),",
+            "extra = null,",
+        )
+    }
+
+    @Test
     fun `a list becomes a set by its duplicate policy, which rejects by default, and a set becomes a list`() {
         // when
         val files =
@@ -88,7 +111,7 @@ class MapperConversionTest : MapperFixture() {
                   "all": {"type": "array", "items": {"type": "string"}}}}""",
                 "  Tags: {kind: value, properties: {first: {type: 'set<string>'}, all: {type: 'set<string>'}}}",
                 "- source: api#/components/schemas/Tags\n  target: Tags\n  direction: both\n" +
-                    "  properties:\n    first: {onDuplicate: keepFirst}",
+                    "  properties:\n    first: {source: first, onDuplicate: keepFirst}\n    all: {source: all}",
             )
 
         // then
@@ -109,7 +132,7 @@ class MapperConversionTest : MapperFixture() {
                   "at": {"type": "array", "items": {"type": "string"}}}}""",
                 "  Stamps: {kind: value, properties: {at: {type: 'list<instant>'}}}",
                 "- source: api#/components/schemas/Stamps\n  target: Stamps\n  direction: both\n" +
-                    "  properties:\n    at:\n" +
+                    "  properties:\n    at:\n      source: at\n" +
                     "      converter: {toTarget: q.Parse, toSource: q.Format, nulls: pass, scope: element}",
             )
 
@@ -139,12 +162,15 @@ class MapperConversionTest : MapperFixture() {
                 SHAPE +
                     "\n  Part: {kind: entity, identity: [id], properties: {id: {type: uuid}}}" +
                     "\n  Holder: {kind: value, properties: {part: {type: Part}, shapes: {type: list<Shape>}}}",
-                "- {source: api#/components/schemas/Holder, target: Holder, direction: both}\n" +
-                    "- {source: api#/components/schemas/Part, target: Part, direction: both}\n" +
+                "- {source: api#/components/schemas/Holder, target: Holder, direction: both, " +
+                    "properties: {part: {source: part}, shapes: {source: shapes}}}\n" +
+                    "- {source: api#/components/schemas/Part, target: Part, direction: both, " +
+                    "properties: {id: {source: id}}}\n" +
                     "- {source: api#/components/schemas/Shape, target: Shape, direction: both, " +
                     "variants: {dot: dot, box: box}}\n" +
                     "- {source: api#/components/schemas/Dot, target: Dot, direction: both}\n" +
-                    "- {source: api#/components/schemas/Box, target: Box, direction: both}",
+                    "- {source: api#/components/schemas/Box, target: Box, direction: both, " +
+                    "properties: {size: {source: size}}}",
             )
 
         // then: an entity maps toward the wire only; a union maps by its variants, also as an element
@@ -163,7 +189,8 @@ class MapperConversionTest : MapperFixture() {
                   "attrs": {"type": "object", "additionalProperties": {"type": "string"}},
                   "extra": {"type": "string"}}}""",
                 "  Bag: {kind: value, properties: {attrs: {type: 'map<string, string>'}}}",
-                "- {source: api#/components/schemas/Bag, target: Bag, direction: toSource}",
+                "- {source: api#/components/schemas/Bag, target: Bag, direction: toSource, " +
+                    "properties: {attrs: {source: attrs}}, ignore: [extra]}",
             )
 
         // then
@@ -191,8 +218,10 @@ class MapperConversionTest : MapperFixture() {
                     "      entries: {role: caller, as: command, shape: CreateEntry}\n" +
                     "  CreateEntry:\n    source: Entry\n    command: create\n    properties:\n" +
                     "      id: {role: application, provider: newId}\n      label: {role: caller}",
-                "- {source: api#/components/schemas/PatchSheet, target: PatchSheet, direction: toTarget}\n" +
-                    "- {source: api#/components/schemas/CreateEntry, target: CreateEntry, direction: toTarget}",
+                "- {source: api#/components/schemas/PatchSheet, target: PatchSheet, direction: toTarget, " +
+                    "properties: {name: {source: name}, entries: {source: entries}}}\n" +
+                    "- {source: api#/components/schemas/CreateEntry, target: CreateEntry, direction: toTarget, " +
+                    "properties: {label: {source: label}}}",
             )
 
         // then
@@ -217,8 +246,8 @@ class MapperConversionTest : MapperFixture() {
                     "    properties:\n      at: {role: caller}\n      seen: {role: caller}",
                 "- source: api#/components/schemas/PatchNote\n  target: PatchNote\n  direction: toTarget\n" +
                     "  properties:\n" +
-                    "    at: {converter: {toTarget: q.ParseLenient}}\n" +
-                    "    seen: {converter: {toTarget: q.ParseLenient}}",
+                    "    at: {source: at, converter: {toTarget: q.ParseLenient}}\n" +
+                    "    seen: {source: seen, converter: {toTarget: q.ParseLenient}}",
             )
 
         // then
@@ -244,13 +273,14 @@ class MapperConversionTest : MapperFixture() {
                 "zones: {type: 'set<Zone>', relation: reference}}}\n" +
                 "shapes:\n  SendSheet:\n    source: Sheet\n    command: $command\n    properties:\n" +
                 "      id: {role: application, provider: newId}\n      zones: {role: caller, as: identity}",
-            "- {source: api#/components/schemas/SendSheet, target: SendSheet, direction: toTarget$policy}",
+            "- {source: api#/components/schemas/SendSheet, target: SendSheet, direction: toTarget, " +
+                "properties: {zones: {source: zones$policy}}}",
         ).getValue("SendSheetMappings.kt")
 
         // when
         val patch = files("update\n    strategy: merge-patch", "", "")
         val create = files("create", "", "")
-        val kept = files("create", "", ", properties: {zones: {onDuplicate: keepFirst}}")
+        val kept = files("create", "", ", onDuplicate: keepFirst")
         val unique = files("create", "\"uniqueItems\": true, ", "")
 
         // then
@@ -277,7 +307,8 @@ class MapperConversionTest : MapperFixture() {
                     "shapes:\n" +
                     "  CreateEntry:\n    source: Entry\n    command: create\n    properties:\n" +
                     "      id: {role: application, provider: newId}\n      label: {role: caller}",
-                "- {source: api#/components/schemas/CreateEntry, target: CreateEntry, direction: toSource}",
+                "- {source: api#/components/schemas/CreateEntry, target: CreateEntry, direction: toSource, " +
+                    "properties: {label: {source: label}}}",
             )
 
         // then
@@ -295,7 +326,8 @@ class MapperConversionTest : MapperFixture() {
                     "shapes:\n" +
                     "  CreateEntry:\n    source: Entry\n    command: create\n    properties:\n" +
                     "      id: {role: application, provider: newId}\n      label: {role: caller, as: identity}",
-                "- {source: api#/components/schemas/CreateEntry, target: CreateEntry, direction: toTarget}",
+                "- {source: api#/components/schemas/CreateEntry, target: CreateEntry, direction: toTarget, " +
+                    "properties: {label: {source: label}}}",
             )
 
         // then
@@ -312,8 +344,10 @@ class MapperConversionTest : MapperFixture() {
                 """"Thing": {"type": "object", "required": ["id", "tags"], "properties": {"id": {"type": "string"},
                   "tags": {"type": "array", "items": {"type": "string"}}}}""",
                 "  Tag: {kind: value, wraps: string}\n" +
-                    "  Thing: {kind: entity, identity: [id], properties: {id: {type: string}, tags: {type: list<Tag>}}}",
-                "- {source: api#/components/schemas/Thing, target: Thing, direction: both}",
+                    "  Thing: {kind: entity, identity: [id], " +
+                    "properties: {id: {type: string}, tags: {type: list<Tag>}}}",
+                "- {source: api#/components/schemas/Thing, target: Thing, direction: both, " +
+                    "properties: {id: {source: id}, tags: {source: tags}}}",
             )
 
         // then
@@ -334,9 +368,12 @@ class MapperConversionTest : MapperFixture() {
                 "  Note: {kind: value, properties: {text: {type: string}}}\n" +
                     "  Memo: {kind: value, properties: {text: {type: string}}}\n" +
                     "  Board: {kind: value, properties: {note: {type: Memo}}}",
-                "- {source: api#/components/schemas/Note, target: Note, direction: both}\n" +
-                    "- {source: api#/components/schemas/Note, target: Memo, direction: both}\n" +
-                    "- {source: api#/components/schemas/Board, target: Board, direction: both}",
+                "- {source: api#/components/schemas/Note, target: Note, direction: both, " +
+                    "properties: {text: {source: text}}}\n" +
+                    "- {source: api#/components/schemas/Note, target: Memo, direction: both, " +
+                    "properties: {text: {source: text}}}\n" +
+                    "- {source: api#/components/schemas/Board, target: Board, direction: both, " +
+                    "properties: {note: {source: note}}}",
             )
 
         // then
@@ -367,8 +404,10 @@ class MapperConversionTest : MapperFixture() {
             "rialto: \"1.0.0\"\ninfo: {name: test, version: 1.0.0}\n" +
                 "sources:\n  api: {kind: openapi, path: api.json, version: 1.0.0, status: current}\n" +
                 "types:\n  Note: {kind: value, properties: {text: {type: string}}}\nmappings:\n" +
-                "- {source: api#/components/schemas/Note, target: Note, direction: toTarget}\n" +
-                "- {source: Note, target: api#/components/schemas/Note, direction: toTarget}\n",
+                "- {source: api#/components/schemas/Note, target: Note, direction: toTarget, " +
+                "properties: {text: {source: text}}}\n" +
+                "- {source: Note, target: api#/components/schemas/Note, direction: toTarget, " +
+                "properties: {text: {source: text}}}\n",
         )
         val options = FabrioOptions(api = ApiSettings("com.example.api", MODEL), domainPackage = "q")
 
@@ -395,7 +434,8 @@ class MapperConversionTest : MapperFixture() {
                   "cells": {"type": "array", "items": {"type": "integer"}},
                   "names": {"type": "array", "items": {"type": "string"}}}}""",
                 "  Grid: {kind: value, properties: {cells: {type: 'list<int32>'}, names: {type: 'list<string>'}}}",
-                "- {source: api#/components/schemas/Grid, target: Grid, direction: both}",
+                "- {source: api#/components/schemas/Grid, target: Grid, direction: both, " +
+                    "properties: {cells: {source: cells}, names: {source: names}}}",
             )
 
         // then
@@ -417,7 +457,7 @@ class MapperConversionTest : MapperFixture() {
                 """"Stamp": {"type": "object", "required": ["at"], "properties": {"at": {"type": "string"}}}""",
                 "  Stamp: {kind: value, properties: {at: {type: instant}}}",
                 "- source: api#/components/schemas/Stamp\n  target: Stamp\n  direction: toTarget\n" +
-                    "  properties:\n    at: {converter: {toTarget: q.Parse}}",
+                    "  properties:\n    at: {source: at, converter: {toTarget: q.Parse}}",
             )
 
         // then
@@ -442,11 +482,12 @@ class MapperConversionTest : MapperFixture() {
                     "all: {type: 'list<instant>'}, unique: {type: 'set<instant>'}}}",
                 "- source: api#/components/schemas/Stamp\n  target: Stamp\n  direction: both\n" +
                     "  properties:\n" +
-                    "    skipped: {converter: {toTarget: q.Parse, toSource: q.Format}}\n" +
-                    "    required: {converter: {toTarget: q.Parse, toSource: q.Format}}\n" +
-                    "    passed: {converter: {toTarget: q.ParseOrNull, toSource: q.FormatOrNull, nulls: pass}}\n" +
-                    "    all: {converter: {toTarget: q.ParseAll, toSource: q.FormatAll, scope: whole}}\n" +
-                    "    unique: {converter: {toTarget: q.ParseSet, toSource: q.FormatSet, scope: whole}}",
+                    "    skipped: {source: skipped, converter: {toTarget: q.Parse, toSource: q.Format}}\n" +
+                    "    required: {source: required, converter: {toTarget: q.Parse, toSource: q.Format}}\n" +
+                    "    passed: {source: passed, " +
+                    "converter: {toTarget: q.ParseOrNull, toSource: q.FormatOrNull, nulls: pass}}\n" +
+                    "    all: {source: all, converter: {toTarget: q.ParseAll, toSource: q.FormatAll, scope: whole}}\n" +
+                    "    unique: {source: unique, converter: {toTarget: q.ParseSet, toSource: q.FormatSet, scope: whole}}",
             )
 
         // then
@@ -490,8 +531,10 @@ class MapperConversionTest : MapperFixture() {
                 "  Line: {kind: value, properties: {qty: {type: int32}}}\n" +
                     "  Order: {kind: value, properties: {lines: {type: 'list<Line?>'}, ids: {type: 'list<uuid?>'}, " +
                     "tags: {type: 'list<string>'}}}",
-                "- {source: api#/components/schemas/Order, target: Order, direction: both}\n" +
-                    "- {source: api#/components/schemas/Line, target: Line, direction: both}",
+                "- {source: api#/components/schemas/Order, target: Order, direction: both, " +
+                    "properties: {lines: {source: lines}, ids: {source: ids}, tags: {source: tags}}}\n" +
+                    "- {source: api#/components/schemas/Line, target: Line, direction: both, " +
+                    "properties: {qty: {source: qty}}}",
             )
 
         // then
@@ -517,9 +560,9 @@ class MapperConversionTest : MapperFixture() {
                 "  Stamps: {kind: value, properties: {at: {type: 'list<instant?>'}, on: {type: 'list<instant?>'}, " +
                     "counts: {type: 'list<int32>'}}}",
                 "- source: api#/components/schemas/Stamps\n  target: Stamps\n  direction: both\n" +
-                    "  properties:\n    at:\n" +
+                    "  properties:\n    at:\n      source: at\n" +
                     "      converter: {toTarget: q.Parse, toSource: q.Format, nulls: pass, scope: element}\n" +
-                    "    on:\n" +
+                    "    counts: {source: counts}\n    on:\n      source: on\n" +
                     "      converter: {toTarget: q.Parse, toSource: q.Format, scope: element}",
             )
 
@@ -556,8 +599,12 @@ class MapperConversionTest : MapperFixture() {
                     "byCount: {type: 'map<int32, string>'}, byName: {type: 'map<string, string>'}, " +
                     "lines: {type: 'map<string, Line>'}}}",
                 "- source: api#/components/schemas/Tally\n  target: Tally\n  direction: both\n" +
-                    "  properties:\n    byCount: {onDuplicate: keepFirst}\n" +
-                    "- {source: api#/components/schemas/Line, target: Line, direction: both}",
+                    "  properties:\n    byColour: {source: byColour}\n    byId: {source: byId}\n" +
+                    "    byDay: {source: byDay}\n" +
+                    "    byCount: {source: byCount, onDuplicate: keepFirst}\n    byName: {source: byName}\n" +
+                    "    lines: {source: lines}\n" +
+                    "- {source: api#/components/schemas/Line, target: Line, direction: both, " +
+                    "properties: {qty: {source: qty}}}",
             )
 
         // then

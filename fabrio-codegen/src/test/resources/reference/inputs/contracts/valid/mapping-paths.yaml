@@ -1,6 +1,7 @@
 # capabilities: domain.entity, domain.projection, domain.relationship, domain.shape, domain.shape.partial, domain.value-provider, lifecycle.create, lifecycle.update.merge-patch, mapping.direction.reverse, mapping.nested, mapping.nested.path, mapping.partial, mapping.presence, update: merge-patch
 # A flag that tells whether the caller sent the score, also as null, and a flat wire object that becomes an
-# owned child, also of a projection read toward the wire (M3.11, M2.10).
+# owned child, also of a projection read toward the wire (M3.11, M2.10). The id of a CreateLoadout comes from a provider,
+# so the mapping does not name it (M2.11).
 rialto: "1.0.0"
 info: {name: mapping-paths, version: 1.0.0}
 sources:
@@ -53,19 +54,32 @@ mappings:
   target: PatchMatch
   direction: toTarget
   properties:
+    score: {source: score}
     scoreSet: {presence: score}
+  ignore: [note]
 - source: api#/components/schemas/CreateMatch
   target: CreateMatch
   direction: toTarget
   properties:
+    name: {source: name}
     loadout.attributes: {source: loadoutAttributes}
 - source: api#/components/schemas/Match
   target: Match
   direction: both
   properties:
+    id: {source: id}
+    name: {source: name}
+    score: {source: score}
+    scoreSet: {source: scoreSet}
+    loadout.id: {source: loadoutId}
     loadout.attributes: {source: loadoutAttributes}
 - source: api#/components/schemas/Match
   target: MatchView
   direction: toSource
   properties:
+    id: {source: id}
+    name: {source: name}
+    scoreSet: {source: scoreSet}
+    loadout.id: {source: loadoutId}
     loadout.attributes: {source: loadoutAttributes}
+  ignore: [score]

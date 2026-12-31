@@ -13,7 +13,10 @@
 
 package dev.buijs.fabrio.codegen.mapping
 
+import dev.buijs.fabrio.codegen.api.ApiOptions
+import dev.buijs.fabrio.codegen.api.PropertyNaming
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 
@@ -43,18 +46,47 @@ class WireNamingTest {
         delimiter = '|',
         useHeadersInDisplayName = true,
         value = [
-            "json       | property",
-            "created_at | createdAt",
-            "CreatedAt  | createdAt",
-            "2fa        | _2fa",
-            "_-         | _",
+            "json         | camel       | snake        | original",
+            "created_at   | createdAt   | created_at   | created_at",
+            "CreatedAt    | createdAt   | created_at   | CreatedAt",
+            "first-name   | firstName   | first_name   | first-name",
+            "address.city | addressCity | address_city | address.city",
+            "a/b c        | aBC         | a_b_c        | a/b c",
+            "\$type       | dollarType  | dollar_type  | \$type",
+            "@id          | atId        | at_id        | @id",
+            "2fa          | _2fa        | _2fa         | 2fa",
+            "_-           | _           | _            | _-",
+            "é            | é           | é            | é",
         ],
     )
-    fun `a JSON name is a property in camel case, and one of separators only is _`(
+    fun `the option propertyNaming decides the name of a property`(
         json: String,
-        property: String,
+        camel: String,
+        snake: String,
+        original: String,
     ) {
-        // expect
-        assertThat(WireNaming.propertyName(json)).isEqualTo(property)
+        // when
+        val names = PropertyNaming.entries.map { naming(it).propertyName(json) }
+
+        // then
+        assertThat(names).containsExactly(camel, snake, original)
     }
+
+    @Test
+    fun `a name mapping wins over every strategy, also for the enum and the constant of the property`() {
+        PropertyNaming.entries.forEach { strategy ->
+            // given
+            val naming = naming(strategy, mapOf("\$type" to "kind"))
+
+            // expect
+            assertThat(naming.propertyName("\$type")).isEqualTo("kind")
+            assertThat(naming.inlineEnumName("m.Doc", "\$type")).isEqualTo("m.Doc.KindEnum")
+            assertThat(naming.propertyConstant("\$type")).isEqualTo("KIND")
+        }
+    }
+
+    private fun naming(
+        strategy: PropertyNaming,
+        names: Map<String, String> = emptyMap(),
+    ): WireNaming = WireNaming(ApiOptions("a", "m", propertyNaming = strategy, nameMappings = names))
 }
