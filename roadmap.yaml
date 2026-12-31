@@ -13,7 +13,7 @@ slices:
     status: done
     summary: "types, value objects, unions, mappers"
   "2":
-    status: planned
+    status: in-progress
     summary: "wire models, resources, problem details, generating from Gradle"
   "3":
     status: planned
