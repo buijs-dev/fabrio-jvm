@@ -15,7 +15,6 @@ package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.ContractIr
 import dev.buijs.rialto.core.contract.api.ContractFiles
-import dev.buijs.rialto.core.contract.api.ValidContract
 import dev.buijs.rialto.core.diagnostics.api.Outcome
 import dev.buijs.rialto.core.model.api.Contract
 import dev.buijs.rialto.core.sources.api.RemoteMode
@@ -79,7 +78,7 @@ abstract class FrontendFixture {
 
         val contract = MAPPER.treeToValue(document.root, Contract::class.java)
         val sources = Sources.load(contract, document, RemoteMode.OFFLINE)
-        return ContractFrontend.build(ValidContract(contract, document, sources))
+        return ContractFrontend.build(contract, document, sources)
     }
 
     companion object {

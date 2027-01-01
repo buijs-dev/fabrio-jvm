@@ -14,6 +14,9 @@ package dev.buijs.fabrio.codegen.frontend
 
 import dev.buijs.fabrio.codegen.ir.ContractIr
 import dev.buijs.rialto.core.contract.api.ValidContract
+import dev.buijs.rialto.core.document.api.LocatedDocument
+import dev.buijs.rialto.core.model.api.Contract
+import dev.buijs.rialto.core.sources.api.Sources
 
 /**
  * Turns a valid Rialto contract into a [ContractIr], as the first step of the pipeline.
@@ -27,10 +30,20 @@ import dev.buijs.rialto.core.contract.api.ValidContract
  */
 internal object ContractFrontend {
     /** Returns the IR of [valid], with the sources that the validation loaded. */
-    fun build(valid: ValidContract): ContractIr {
-        val contract = valid.contract
-        val document = valid.document
-        val resolver = ContractResolver(contract, document.file, valid.sources)
+    fun build(valid: ValidContract): ContractIr = build(valid.contract, valid.document, valid.sources)
+
+    /**
+     * Returns the IR of [contract], which was read from [document] and refers to [sources].
+     *
+     * Only rialto-core can create a [ValidContract]. The tests of the frontend call this function, because they use
+     * contracts that the validation rejects.
+     */
+    fun build(
+        contract: Contract,
+        document: LocatedDocument,
+        sources: Sources,
+    ): ContractIr {
+        val resolver = ContractResolver(contract, document.file, sources)
         val types = resolver.types()
         return ContractIr(
             contract = contract,
